@@ -135,6 +135,28 @@ def test_upgrade_head_from_empty_creates_full_schema(fresh_db):
     conn.close()
 
 
+def _schema_drift(db_url: str) -> subprocess.CompletedProcess:
+    env = {**os.environ, "DATABASE_URL": db_url}
+    return subprocess.run(
+        [sys.executable, "check_schema_drift.py"], cwd=BACKEND_DIR, env=env, capture_output=True, text=True,
+    )
+
+
+def test_migrated_schema_matches_the_models(fresh_db):
+    """The same check_schema_drift.py the deploy rehearsal runs after its
+    upgrade, here on a fresh database, so a migration that creates a
+    table or column the models don't describe (or the reverse) fails
+    before merge instead of at the rehearsal. Also after the last
+    revision's downgrade and re-upgrade, which the rehearsal repeats."""
+    _alembic(["upgrade", "head"], fresh_db)
+    result = _schema_drift(fresh_db)
+    assert result.returncode == 0, f"schema drift after upgrade head:\n{result.stdout}\n{result.stderr}"
+    _alembic(["downgrade", "-1"], fresh_db)
+    _alembic(["upgrade", "head"], fresh_db)
+    result = _schema_drift(fresh_db)
+    assert result.returncode == 0, f"schema drift after downgrade -1 / upgrade head:\n{result.stdout}\n{result.stderr}"
+
+
 def test_downgrade_full_chain_drops_everything(fresh_db):
     _alembic(["upgrade", "head"], fresh_db)
     _alembic(["downgrade", "base"], fresh_db)
