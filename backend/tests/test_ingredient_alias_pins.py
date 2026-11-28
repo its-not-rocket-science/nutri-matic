@@ -1,0 +1,109 @@
+"""Recipe aliases agree with the owner-reviewed canonical foods file."""
+
+import csv
+from collections import defaultdict
+
+from app.canonical_foods.csv_schema import CSV_PATH, load_file
+import pytest
+
+from app.stock_recipes.food_matching import _ALIAS_PATTERNS, _find_in_table
+from app.stock_recipes.ingredient_aliases import ALIASES, CANONICAL_PINS, VARIANT_PINS, validate_alias_schema
+
+# Aliases whose pin reuses the canonical of a base phrase that is itself
+# a canonical alias.
+BASE_PHRASE = {
+    "cloves garlic": "garlic",
+    "tin chopped tomatoes": "chopped tomatoes",
+    "tins chopped tomatoes": "chopped tomatoes",
+    "salt and pepper": "salt",
+    "bran flakes cereal": "bran flakes",
+}
+def _anchors() -> dict[str, set[tuple[int, str]]]:
+    out: dict[str, set[tuple[int, str]]] = defaultdict(set)
+    with open(CSV_PATH, encoding="utf-8", newline="") as f:
+        for row in csv.DictReader(f):
+            if row["alias_locale"] in ("*", "en-GB"):
+                out[row["alias"]].add((int(row["anchor_fdc_id"]), row["anchor_fdc_name"]))
+    return out
+
+
+def test_the_canonical_csv_is_the_reviewed_one():
+    assert load_file()  # raises on an unsigned or invalid row
+
+
+def test_every_canonical_alias_in_the_recipe_table_is_pinned_to_its_anchor():
+    anchors = _anchors()
+    for key in ALIASES:
+        phrase = BASE_PHRASE.get(key, key)
+        if phrase not in anchors:
+            continue
+        assert key in CANONICAL_PINS, f"{key!r} is a canonical alias but is not pinned"
+        assert CANONICAL_PINS[key] in anchors[phrase], (
+            f"{key!r} pins {CANONICAL_PINS[key]}, not one of the reviewed anchors {sorted(anchors[phrase])}")
+
+
+def test_pins_are_applied_and_only_to_known_entries():
+    anchors = _anchors()
+    for key, (fdc_id, name) in {**CANONICAL_PINS, **VARIANT_PINS}.items():
+        assert ALIASES[key].fdc_id == fdc_id and ALIASES[key].expected_food_name == name
+    assert all(BASE_PHRASE.get(key, key) in anchors for key in CANONICAL_PINS)
+    assert not set(CANONICAL_PINS) & set(VARIANT_PINS)
+    assert not validate_alias_schema()
+
+
+def test_multi_state_aliases_pin_the_state_their_phrase_names():
+    assert CANONICAL_PINS["white rice"][1].endswith("cooked without salt")
+    assert CANONICAL_PINS["brown rice"][1].startswith("Rice, brown, long-grain, cooked")
+    assert CANONICAL_PINS["spaghetti"][1] == "Pasta, dry, enriched"
+    assert CANONICAL_PINS["chickpeas"][1].endswith("canned, drained solids")
+    assert CANONICAL_PINS["tomato puree"][1].startswith("Tomato products, canned, paste")
+
+
+def test_the_previously_wrong_resolutions():
+    assert CANONICAL_PINS["fish sauce"] == (174531, "Sauce, fish, ready-to-serve")
+    assert "thigh, meat only" in CANONICAL_PINS["chicken thigh"][1]
+    assert CANONICAL_PINS["white bread"][1].startswith("Bread, white")
+    assert CANONICAL_PINS["pitta"][1] == "Bread, pita, white, enriched"
+    assert CANONICAL_PINS["vegetable stock"][1] == "Soup, vegetable broth, ready to serve"
+    assert CANONICAL_PINS["olive oil"][1].startswith("Oil, olive")
+    assert CANONICAL_PINS["mozzarella"][1].startswith("Cheese, mozzarella")
+
+
+@pytest.mark.parametrize("name, fdc_id", [
+    ("5% fat beef mince", 171790),  # not the bare "beef mince" pin (20% fat)
+    ("fat free greek yogurt", 170894),  # not whole-milk Greek yogurt
+    ("fat free natural yogurt", 170887),
+    ("reduced fat cheddar cheese", 171292),
+    ("wholemeal pitta breads", 174916),  # not white pitta
+    ("pitta breads", 174915),
+    ("coconut milk", 170173),  # not cow's milk
+    ("dried egg noodles", 169731),  # not egg
+    ("green peppers", 170427),  # not black pepper
+    ("beef stock cubes", 171560),  # dry bouillon, not liquid stock
+    ("low-salt vegetable stock", 171583),
+])
+def test_qualified_variants_have_their_own_pin(name, fdc_id):
+    assert _find_in_table(name, ALIASES, _ALIAS_PATTERNS).fdc_id == fdc_id
+
+
+@pytest.mark.parametrize("name, fdc_id", [
+    ("large eggs", 171287),
+    ("freshly ground black pepper", 170931),
+    ("cauliflower florets", 169986),
+    ("dried spaghetti", 169736),
+])
+def test_size_and_form_words_keep_the_pin(name, fdc_id):
+    assert _find_in_table(name, ALIASES, _ALIAS_PATTERNS).fdc_id == fdc_id
+
+
+@pytest.mark.parametrize("name", ["garlic salt", "garlic bread", "cayenne pepper", "beef stock pot"])
+def test_other_extra_words_drop_the_pin_and_use_the_search_phrase(name):
+    target = _find_in_table(name, ALIASES, _ALIAS_PATTERNS)
+    assert target.fdc_id is None and target.food_id is None and target.expected_food_name is None
+    assert target.search_phrase
+
+
+def test_bare_rice_is_cooked_white_rice_and_matches_only_the_whole_name():
+    assert _find_in_table("rice", ALIASES, _ALIAS_PATTERNS).fdc_id == 169757  # was "Rice bran, crude"
+    for name in ("rice vinegar", "rice noodles", "pudding rice"):
+        assert _find_in_table(name, ALIASES, _ALIAS_PATTERNS) is None

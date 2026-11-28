@@ -67,7 +67,7 @@ REVIEWED_SUBSTITUTION, ...) directly).
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import Enum
 
 
@@ -263,7 +263,12 @@ def validate_alias_schema() -> list[str]:
     database to check that a pinned target id actually still resolves.
     Returns one human-readable diagnostic string per problem found, or an
     empty list if the registry is clean."""
-    problems: list[str] = []
+    problems: list[str] = _duplicate_key_problems("CANONICAL_PINS") + _duplicate_key_problems("VARIANT_PINS")
+    problems.extend(f"{name}[{key!r}] pins a key that is not in ALIASES"
+                    for name, pins in (("CANONICAL_PINS", CANONICAL_PINS), ("VARIANT_PINS", VARIANT_PINS))
+                    for key in pins if key not in ALIASES)
+    problems.extend(f"{key!r} is in both CANONICAL_PINS and VARIANT_PINS"
+                    for key in sorted(set(CANONICAL_PINS) & set(VARIANT_PINS)))
     for table_name, table in (("ALIASES", ALIASES), ("REVIEWED_FALLBACKS", REVIEWED_FALLBACKS)):
         problems.extend(_duplicate_key_problems(table_name))
         for key, target in table.items():
@@ -323,7 +328,12 @@ ALIASES: dict[str, AliasTarget] = {
         "Database has no dedicated \"stock\" entry for this — a prepared vegetable broth is the closest generic stand-in.",
         provenance="Was previously resolving to a branded product (\"Soup, SWANSON, vegetable broth\") — see Phase 2 Category A fix.",
     ),
-    "vegetable stock cube": exact("stock vegetable"),
+    "vegetable stock cube": proxy(
+        "soup bouillon cubes granules dry",
+        "Database has no vegetable stock cube; the generic dry bouillon cube entry stands in. It is a low-sodium "
+        "product, so salt is understated for a standard cube.",
+        provenance="Was resolving to a branded condensed vegetable-with-beef soup.",
+    ),
     "chicken stock": exact("stock chicken"),
     "chicken stock cube": exact("stock chicken"),
     "beef stock": exact("stock beef"),
@@ -364,16 +374,17 @@ ALIASES: dict[str, AliasTarget] = {
     "sunflower oil": exact("oil sunflower"),
     "rapeseed oil": regional("oil canola rapeseed", "UK \"rapeseed oil\" is the US \"canola oil\" — same oil, different regional name."),
     "coconut oil": exact("oil coconut"),
+    # Bare "rice" resolved to "Rice bran, crude" through the name-prefix
+    # tier. 55 of the 57 stock-recipe lines say "N g rice, cooked", and the
+    # preparation word is stripped before matching, so the cooked row.
+    "rice": exact("rice white long grain regular cooked", "Same food: white long-grain rice, cooked."),
     "brown rice": exact("rice brown cooked"),
     "white rice": exact("rice white cooked"),
     "basmati rice": analogue(
         "rice white long grain cooked",
         "Basmati is a specific long-grain variety; the database has no dedicated basmati entry, so the generic long-grain white rice entry (nutritionally very similar) stands in.",
     ),
-    "red lentils": analogue(
-        "lentils raw",
-        "Database has no per-variety lentil entries; the generic lentils entry stands in — lentil varieties are nutritionally very close to one another.",
-    ),
+    "red lentils": exact("lentils pink or red raw", "Same food; the database has a dedicated pink/red lentil entry."),
     "green lentils": analogue(
         "lentils raw",
         "Database has no per-variety lentil entries; the generic lentils entry stands in — lentil varieties are nutritionally very close to one another.",
@@ -426,7 +437,7 @@ ALIASES: dict[str, AliasTarget] = {
     "pepper": exact("spices pepper black", "Assumes the common recipe sense (ground black pepper seasoning), not bell/chilli pepper."),
     "chilli flakes": analogue("spices pepper red or cayenne", "Chilli flakes are close to, but not identical to, ground cayenne/red pepper — the closest entry available."),
     "bagel": exact("bagels plain"),
-    "bread roll": analogue("bread white", "A generic bread roll has no dedicated entry; white bread is the closest available stand-in in the same food class."),
+    "bread roll": exact("rolls dinner plain", "Same food; a plain dinner roll is the generic bread roll."),
     "pitta": exact("bread pita", "Same product; \"pitta\" is the UK spelling of \"pita\"."),
     "cauliflower": exact("cauliflower raw"),
     "butternut squash": exact("squash butternut raw"),
@@ -593,6 +604,250 @@ ALIASES: dict[str, AliasTarget] = {
             "nutrients/amino acids were built, and prompt section 7."
         ),
     ),
+    # Qualified variants seen in the stock recipes. Without their own key,
+    # each matched the bare key inside it ("fat free greek yogurt" ->
+    # "greek yogurt") and lost the qualifier. Each is pinned in VARIANT_PINS.
+    "5% fat beef mince": regional("beef ground 95% lean", "UK \"5% fat\" mince is the US 95% lean / 5% fat ground beef."),
+    "5% fat minced beef": regional("beef ground 95% lean", "UK \"5% fat\" mince is the US 95% lean / 5% fat ground beef."),
+    "5% lean beef mince": regional(
+        "beef ground 95% lean",
+        "Read as UK 5%-fat lean mince (the US 95% lean / 5% fat product); 5% lean meat is not a product.",
+    ),
+    "fat free greek yogurt": exact("yogurt greek plain nonfat", "Same product; US \"nonfat\" is UK \"fat free\"."),
+    "fat free greek yoghurt": exact("yogurt greek plain nonfat", "Same product; US \"nonfat\" is UK \"fat free\"."),
+    "fat free natural yogurt": regional("yogurt plain skim milk", "UK fat-free natural yogurt is the US plain skim-milk yogurt."),
+    "fat free natural yoghurt": regional("yogurt plain skim milk", "UK fat-free natural yogurt is the US plain skim-milk yogurt."),
+    "reduced fat cheddar": exact("cheese cheddar reduced fat"),
+    "reduced fat cheddar cheese": exact("cheese cheddar reduced fat"),
+    "pitta bread": exact("bread pita white", "Same product; \"pitta\" is the UK spelling of \"pita\"."),
+    "pitta breads": exact("bread pita white", "Same product; \"pitta\" is the UK spelling of \"pita\"."),
+    "wholemeal pitta": regional("bread pita whole wheat", "UK \"wholemeal\" is the US \"whole wheat\"."),
+    "wholemeal pitta bread": regional("bread pita whole wheat", "UK \"wholemeal\" is the US \"whole wheat\"."),
+    "wholemeal pitta breads": regional("bread pita whole wheat", "UK \"wholemeal\" is the US \"whole wheat\"."),
+    "coconut milk": exact("nuts coconut milk canned", "Same product: tinned coconut milk, not dairy milk."),
+    "egg noodles": exact("noodles egg dry enriched"),
+    "dried egg noodles": exact("noodles egg dry enriched"),
+    "cooked egg noodles": exact("noodles egg enriched cooked"),
+    "green pepper": exact("peppers sweet green raw"),
+    "green peppers": exact("peppers sweet green raw"),
+    "red pepper": exact("peppers sweet red raw"),
+    "yellow pepper": exact("peppers sweet yellow raw"),
+    "yellow peppers": exact("peppers sweet yellow raw"),
+    "garlic granules": analogue("spices garlic powder", "Garlic granules are coarser garlic powder; nutritionally the same."),
+    "chicken stock cubes": exact("soup chicken broth bouillon dry"),
+    "beef stock cubes": exact("soup beef broth bouillon powder dry"),
+    "vegetable stock cubes": proxy(
+        "soup bouillon cubes granules dry",
+        "Database has no vegetable stock cube; the generic dry bouillon cube entry stands in. It is a low-sodium "
+        "product, so salt is understated for a standard cube.",
+    ),
+    "low-salt vegetable stock": proxy(
+        "soup vegetable broth",
+        "Database has no reduced-salt vegetable stock; the standard vegetable broth stands in, so salt is overstated.",
+    ),
+    "low-salt beef stock": exact(
+        "stock beef", "Home-prepared beef stock is the closest entry; it is unsalted, so close to a low-salt stock."),
+    "low-salt soy sauce": exact("soy sauce wheat shoyu low sodium"),
+    "salt and freshly ground black pepper": proxy(
+        "salt table",
+        "A compound seasoning phrase reduced to its dominant ingredient (salt) — the pepper component isn't separately "
+        "represented, a deliberate simplification rather than a claim these are nutritionally equivalent.",
+    ),
+}
+
+# Each recipe alias that is also an alias in the owner-reviewed canonical
+# foods file (app/canonical_foods/canonical_foods_en_gb.csv, signed off
+# 2026-11-28) is pinned to that canonical's anchor row, so recipe matching
+# and food search resolve the same phrase to the same food. For an alias
+# with several preparation states there, the pin is the state the
+# alias's own search phrase names (cooked white rice, dry pasta, drained
+# tinned chickpeas). A few entries reuse the canonical of their base
+# phrase ("tin chopped tomatoes" -> "chopped tomatoes"). The search phrase
+# stays as the fallback when a pinned row is missing (a catalogue without
+# the protein-free staples, say). tests/test_ingredient_alias_pins.py
+# keeps this table in step with the CSV.
+CANONICAL_PINS: dict[str, tuple[int, str]] = {
+    'rice': (169757, 'Rice, white, long-grain, regular, unenriched, cooked without salt'),
+    'onion': (170000, 'Onions, raw'),
+    'onions': (170000, 'Onions, raw'),
+    'red onion': (790577, 'Onions, red, raw'),
+    'red onions': (790577, 'Onions, red, raw'),
+    'spring onion': (170005, 'Onions, spring or scallions (includes tops and bulb), raw'),
+    'spring onions': (170005, 'Onions, spring or scallions (includes tops and bulb), raw'),
+    'garlic': (169230, 'Garlic, raw'),
+    'garlic clove': (169230, 'Garlic, raw'),
+    'garlic cloves': (169230, 'Garlic, raw'),
+    'cloves garlic': (169230, 'Garlic, raw'),
+    'chopped tomatoes': (170051, 'Tomatoes, red, ripe, canned, packed in tomato juice'),
+    'tin chopped tomatoes': (170051, 'Tomatoes, red, ripe, canned, packed in tomato juice'),
+    'tins chopped tomatoes': (170051, 'Tomatoes, red, ripe, canned, packed in tomato juice'),
+    'plum tomatoes': (170051, 'Tomatoes, red, ripe, canned, packed in tomato juice'),
+    'passata': (170460, 'Tomato products, canned, puree, without salt added'),
+    'tomato puree': (170459, "Tomato products, canned, paste, without salt added (Includes foods for USDA's Food Distribution Program)"),
+    'plain flour': (168936, 'Wheat flour, white, all-purpose, enriched, unbleached'),
+    'self-raising flour': (168895, 'Wheat flour, white, all-purpose, self-rising, enriched'),
+    'self raising flour': (168895, 'Wheat flour, white, all-purpose, self-rising, enriched'),
+    'wholemeal flour': (168893, "Wheat flour, whole-grain (Includes foods for USDA's Food Distribution Program)"),
+    'vegetable stock': (171583, 'Soup, vegetable broth, ready to serve'),
+    'chicken stock': (172884, 'Soup, stock, chicken, home-prepared'),
+    'chicken stock cube': (171562, 'Soup, chicken broth or bouillon, dry'),
+    'beef stock': (172883, 'Soup, stock, beef, home-prepared'),
+    'beef stock cube': (171560, 'Soup, beef broth or bouillon, powder, dry'),
+    'minced beef': (174036, 'Beef, ground, 80% lean meat / 20% fat, raw'),
+    'beef mince': (174036, 'Beef, ground, 80% lean meat / 20% fat, raw'),
+    'lean minced beef': (171790, 'Beef, ground, 95% lean meat / 5% fat, raw'),
+    'lean beef mince': (171790, 'Beef, ground, 95% lean meat / 5% fat, raw'),
+    'minced lamb': (174370, 'Lamb, ground, raw'),
+    'lamb mince': (174370, 'Lamb, ground, raw'),
+    'minced pork': (167902, 'Pork, fresh, ground, raw'),
+    'pork mince': (167902, 'Pork, fresh, ground, raw'),
+    'minced turkey': (171505, 'Turkey, Ground, raw'),
+    'turkey mince': (171505, 'Turkey, Ground, raw'),
+    'chicken breast': (171077, 'Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw'),
+    'chicken breasts': (171077, 'Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw'),
+    'chicken thighs': (173627, 'Chicken, broilers or fryers, dark meat, thigh, meat only, raw'),
+    'chicken thigh': (173627, 'Chicken, broilers or fryers, dark meat, thigh, meat only, raw'),
+    'kidney beans': (174285, 'Beans, kidney, red, mature seeds, canned, drained solids'),
+    'cannellini beans': (175204, 'Beans, white, mature seeds, canned'),
+    'butter beans': (174254, 'Lima beans, large, mature seeds, canned'),
+    'black beans': (175188, 'Beans, black turtle, mature seeds, canned'),
+    'curry powder': (170924, 'Spices, curry powder'),
+    'olive oil': (171413, 'Oil, olive, salad or cooking'),
+    'vegetable oil': (172336, 'Oil, canola'),
+    'sunflower oil': (171025, 'Oil, sunflower, linoleic, (approx. 65%)'),
+    'rapeseed oil': (172336, 'Oil, canola'),
+    'coconut oil': (171412, 'Oil, coconut'),
+    'brown rice': (169704, "Rice, brown, long-grain, cooked (Includes foods for USDA's Food Distribution Program)"),
+    'white rice': (169757, 'Rice, white, long-grain, regular, unenriched, cooked without salt'),
+    'basmati rice': (169757, 'Rice, white, long-grain, regular, unenriched, cooked without salt'),
+    'red lentils': (174284, 'Lentils, pink or red, raw'),
+    'green lentils': (172420, 'Lentils, raw'),
+    'puy lentils': (172420, 'Lentils, raw'),
+    'chickpeas': (173800, 'Chickpeas (garbanzo beans, bengal gram), mature seeds, canned, drained solids'),
+    'tinned chickpeas': (173800, 'Chickpeas (garbanzo beans, bengal gram), mature seeds, canned, drained solids'),
+    'double cream': (170859, 'Cream, fluid, heavy whipping'),
+    'single cream': (170857, 'Cream, fluid, light (coffee cream or table cream)'),
+    'greek yoghurt': (171304, 'Yogurt, Greek, plain, whole milk'),
+    'greek yogurt': (171304, 'Yogurt, Greek, plain, whole milk'),
+    'natural yoghurt': (171284, 'Yogurt, plain, whole milk'),
+    'natural yogurt': (171284, 'Yogurt, plain, whole milk'),
+    'cheddar cheese': (173414, "Cheese, cheddar (Includes foods for USDA's Food Distribution Program)"),
+    'grated cheddar': (173414, "Cheese, cheddar (Includes foods for USDA's Food Distribution Program)"),
+    'mature cheddar': (173414, "Cheese, cheddar (Includes foods for USDA's Food Distribution Program)"),
+    'cheddar': (173414, "Cheese, cheddar (Includes foods for USDA's Food Distribution Program)"),
+    'celery sticks': (169988, 'Celery, raw'),
+    'celery stick': (169988, 'Celery, raw'),
+    'mozzarella': (170845, 'Cheese, mozzarella, whole milk'),
+    'parmesan': (170848, 'Cheese, parmesan, hard'),
+    'wholemeal bread': (172688, 'Bread, whole-wheat, commercially prepared'),
+    'white bread': (174924, 'Bread, white, commercially prepared (includes soft bread crumbs)'),
+    'spaghetti': (169736, 'Pasta, dry, enriched'),
+    'penne': (169736, 'Pasta, dry, enriched'),
+    'brown sugar': (168833, 'Sugars, brown'),
+    'caster sugar': (169655, 'Sugars, granulated'),
+    'icing sugar': (169656, 'Sugars, powdered'),
+    'soy sauce': (174277, 'Soy sauce made from soy and wheat (shoyu)'),
+    'fish sauce': (174531, 'Sauce, fish, ready-to-serve'),
+    'black olives': (169094, 'Olives, ripe, canned (small-extra large)'),
+    'olives': (169094, 'Olives, ripe, canned (small-extra large)'),
+    'salt': (173468, 'Salt, table'),
+    'salt and pepper': (173468, 'Salt, table'),
+    'black pepper': (170931, 'Spices, pepper, black'),
+    'pepper': (170931, 'Spices, pepper, black'),
+    'chilli flakes': (170932, 'Spices, pepper, red or cayenne'),
+    'bagel': (174899, 'Bagels, plain, enriched, with calcium propionate (includes onion, poppy, sesame)'),
+    'bread roll': (172793, 'Rolls, dinner, plain, commercially prepared (includes brown-and-serve)'),
+    'pitta': (174915, 'Bread, pita, white, enriched'),
+    'cauliflower': (169986, 'Cauliflower, raw'),
+    'butternut squash': (169295, 'Squash, winter, butternut, raw'),
+    'milk': (171265, 'Milk, whole, 3.25% milkfat, with added vitamin D'),
+    'lemon': (167746, 'Lemons, raw, without peel'),
+    'courgette': (169291, 'Squash, summer, zucchini, includes skin, raw'),
+    'mustard powder': (170929, 'Spices, mustard seed, ground'),
+    'cherry tomatoes': (170457, 'Tomatoes, red, ripe, raw, year round average'),
+    'beef sirloin steaks': (174763, 'Beef, top sirloin, steak, separable lean only, trimmed to 1/8" fat, choice, raw'),
+    'beef sirloin': (174763, 'Beef, top sirloin, steak, separable lean only, trimmed to 1/8" fat, choice, raw'),
+    'rolled oats': (173904, 'Cereals, oats, regular and quick, not fortified, dry'),
+    'red peppers': (170108, 'Peppers, sweet, red, raw'),
+    'baking potatoes': (170026, 'Potatoes, flesh and skin, raw'),
+    'egg': (171287, 'Egg, whole, raw, fresh'),
+    'eggs': (171287, 'Egg, whole, raw, fresh'),
+    'large egg': (171287, 'Egg, whole, raw, fresh'),
+    'large eggs': (171287, 'Egg, whole, raw, fresh'),
+    'egg whites': (172183, 'Egg, white, raw, fresh'),
+    'egg white': (172183, 'Egg, white, raw, fresh'),
+    'egg yolks': (172184, 'Egg, yolk, raw, fresh'),
+    'egg yolk': (172184, 'Egg, yolk, raw, fresh'),
+    'green beans': (169961, 'Beans, snap, green, raw'),
+    'crusty bread': (172675, 'Bread, french or vienna (includes sourdough)'),
+    'granola': (171646, 'Cereals ready-to-eat, granola, homemade'),
+    'firm tofu': (172475, 'Tofu, raw, firm, prepared with calcium sulfate'),
+    'braising steak': (171206, 'Beef, chuck for stew, separable lean and fat, all grades, raw'),
+    'sardines in tomato sauce': (175140, 'Fish, sardine, Pacific, canned in tomato sauce, drained solids with bone'),
+    'english muffin': (174994, 'Muffins, English, plain, enriched, with ca prop (includes sourdough)'),
+    'smooth peanut butter': (174266, "Peanut butter, smooth style, with salt (Includes foods for USDA's Food Distribution Program)"),
+    'peanut butter': (174266, "Peanut butter, smooth style, with salt (Includes foods for USDA's Food Distribution Program)"),
+    'walnuts': (170187, 'Nuts, walnuts, english'),
+    'walnut': (170187, 'Nuts, walnuts, english'),
+    'tahini': (170189, 'Seeds, sesame butter, tahini, from roasted and toasted kernels (most common type)'),
+    'pork chop': (167822, 'Pork, fresh, loin, blade (chops or roasts), bone-in, separable lean and fat, raw'),
+    'pork chops': (167822, 'Pork, fresh, loin, blade (chops or roasts), bone-in, separable lean and fat, raw'),
+    'romaine lettuce': (169247, 'Lettuce, cos or romaine, raw'),
+    'black-eyed beans': (173760, 'Cowpeas, common (blackeyes, crowder, southern), mature seeds, canned, plain'),
+    'black eyed beans': (173760, 'Cowpeas, common (blackeyes, crowder, southern), mature seeds, canned, plain'),
+    'white wine': (174837, 'Alcoholic beverage, wine, table, white'),
+    'split peas': (172429, 'Peas, split, mature seeds, cooked, boiled, without salt'),
+    'bran flakes': (173002, 'Cereals ready-to-eat, RALSTON Enriched Wheat Bran flakes'),
+    'bran flakes cereal': (173002, 'Cereals ready-to-eat, RALSTON Enriched Wheat Bran flakes'),
+    "5% fat beef mince": (171790, "Beef, ground, 95% lean meat / 5% fat, raw"),
+    "red pepper": (170108, "Peppers, sweet, red, raw"),
+    "chicken stock cubes": (171562, "Soup, chicken broth or bouillon, dry"),
+    "beef stock cubes": (171560, "Soup, beef broth or bouillon, powder, dry"),
+    "pitta bread": (174915, "Bread, pita, white, enriched"),
+}
+
+# Maintainer-reviewed pins for aliases that are not canonical aliases: the
+# qualified variants above, and stock cubes (there is no SR Legacy
+# vegetable stock cube; the owner approved the low-sodium generic one,
+# 2026-11-28).
+VARIANT_PINS: dict[str, tuple[int, str]] = {
+    "vegetable stock cube": (171613, "Soup, bouillon cubes and granules, low sodium, dry"),
+    "vegetable stock cubes": (171613, "Soup, bouillon cubes and granules, low sodium, dry"),
+    "5% fat minced beef": (171790, "Beef, ground, 95% lean meat / 5% fat, raw"),
+    "5% lean beef mince": (171790, "Beef, ground, 95% lean meat / 5% fat, raw"),
+    "fat free greek yogurt": (170894, "Yogurt, Greek, plain, nonfat (Includes foods for USDA's Food Distribution Program)"),
+    "fat free greek yoghurt": (170894, "Yogurt, Greek, plain, nonfat (Includes foods for USDA's Food Distribution Program)"),
+    "fat free natural yogurt": (170887, "Yogurt, plain, skim milk"),
+    "fat free natural yoghurt": (170887, "Yogurt, plain, skim milk"),
+    "reduced fat cheddar": (171292, "Cheese, cheddar, reduced fat (Includes foods for USDA's Food Distribution Program)"),
+    "reduced fat cheddar cheese": (171292, "Cheese, cheddar, reduced fat (Includes foods for USDA's Food Distribution Program)"),
+    "pitta breads": (174915, "Bread, pita, white, enriched"),
+    "wholemeal pitta": (174916, "Bread, pita, whole-wheat"),
+    "wholemeal pitta bread": (174916, "Bread, pita, whole-wheat"),
+    "wholemeal pitta breads": (174916, "Bread, pita, whole-wheat"),
+    "coconut milk": (170173, "Nuts, coconut milk, canned (liquid expressed from grated meat and water)"),
+    "egg noodles": (169731, "Noodles, egg, dry, enriched"),
+    "dried egg noodles": (169731, "Noodles, egg, dry, enriched"),
+    "cooked egg noodles": (169732, "Noodles, egg, enriched, cooked"),
+    "green pepper": (170427, "Peppers, sweet, green, raw"),
+    "green peppers": (170427, "Peppers, sweet, green, raw"),
+    "yellow pepper": (169383, "Peppers, sweet, yellow, raw"),
+    "yellow peppers": (169383, "Peppers, sweet, yellow, raw"),
+    "garlic granules": (171325, "Spices, garlic powder"),
+    "low-salt vegetable stock": (171583, "Soup, vegetable broth, ready to serve"),
+    "low-salt beef stock": (172883, "Soup, stock, beef, home-prepared"),
+    "low-salt soy sauce": (172473, "Soy sauce made from soy and wheat (shoyu), low sodium"),
+    "salt and freshly ground black pepper": (173468, "Salt, table"),
+}
+
+# Keys that match only a whole ingredient name, never inside a longer one:
+# "rice" must not take "rice vinegar", "rice noodles" or "pudding rice".
+WHOLE_NAME_ONLY: frozenset[str] = frozenset({"rice"})
+
+_PINS = {**CANONICAL_PINS, **VARIANT_PINS}
+ALIASES = {
+    key: replace(target, fdc_id=_PINS[key][0], expected_food_name=_PINS[key][1]) if key in _PINS else target
+    for key, target in ALIASES.items()
 }
 
 REVIEWED_FALLBACKS: dict[str, AliasTarget] = {

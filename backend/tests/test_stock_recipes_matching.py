@@ -16,7 +16,21 @@ from app.stock_recipes.food_matching import (
     normalise_ingredient_name,
     validate_reviewed_mappings,
 )
-from app.stock_recipes.ingredient_aliases import REVIEWED_FALLBACKS, reviewed
+from dataclasses import replace
+
+from app.stock_recipes import food_matching
+from app.stock_recipes.ingredient_aliases import ALIASES, REVIEWED_FALLBACKS, reviewed
+
+
+@pytest.fixture
+def unpinned_aliases(monkeypatch):
+    """The real ALIASES pin fdc_ids (ingredient_aliases.CANONICAL_PINS /
+    VARIANT_PINS) that this tiny catalogue doesn't hold. Tests about the
+    validator or fallback behaviour for one entry of their own use the
+    table without its pins; tests/test_ingredient_alias_pins.py covers the
+    real pins."""
+    monkeypatch.setattr(food_matching, "ALIASES", {
+        k: replace(t, fdc_id=None, food_id=None, expected_food_name=None) for k, t in ALIASES.items()})
 
 
 @pytest.fixture
@@ -67,7 +81,9 @@ def test_prefers_duplicate_with_complete_amino_acid_profile(db):
 
 
 def test_alias_matches_within_a_longer_ingredient_phrase(db):
-    result = match_ingredient(db, "5% lean beef mince")
+    # "organic" is not a size/form word, so the "minced beef" pin is dropped
+    # and its search phrase resolves the longer name
+    result = match_ingredient(db, "organic minced beef")
     assert result.method == "alias"
     assert result.food.name.startswith("Beef, ground")
 
@@ -211,7 +227,7 @@ def test_validate_reviewed_mappings_flags_renamed_food(db, monkeypatch):
     assert any("Zzyzx Original Name, raw" in d and "Zzyzx Renamed Food, raw" in d for d in diagnostics)
 
 
-def test_validate_reviewed_mappings_silent_when_nothing_pinned(db):
+def test_validate_reviewed_mappings_silent_when_nothing_pinned(db, unpinned_aliases):
     assert validate_reviewed_mappings(db) == []
 
 
@@ -256,7 +272,7 @@ def test_used_fallback_true_when_preferred_id_missing(db, monkeypatch):
     assert result.validation_warning is not None
 
 
-def test_used_fallback_false_when_no_preferred_id_set(db):
+def test_used_fallback_false_when_no_preferred_id_set(db, unpinned_aliases):
     result = match_ingredient(db, "onions")
     assert result.method == "alias"
     assert result.used_fallback is False
@@ -287,7 +303,7 @@ def test_validate_reviewed_mappings_flags_incomplete_amino_acid_coverage(db, mon
     assert any("incomplete amino acid profile" in d for d in diagnostics)
 
 
-def test_validate_reviewed_mappings_exempts_zero_protein_foods_from_coverage_check(db, monkeypatch):
+def test_validate_reviewed_mappings_exempts_zero_protein_foods_from_coverage_check(db, monkeypatch, unpinned_aliases):
     """A pure fat/oil/spice with zero protein has no amino acid profile by
     design (aggregation.py already excludes it from amino acid math) — that
     must never be reported as a coverage gap."""
@@ -330,7 +346,7 @@ def test_muesli_resolves_to_the_generic_composite_not_granola(db):
     assert result.food.name == "Muesli, generic composite (Nutri-Matic estimate)"
 
 
-def test_validate_reviewed_mappings_silent_when_id_and_name_match(db, monkeypatch):
+def test_validate_reviewed_mappings_silent_when_id_and_name_match(db, monkeypatch, unpinned_aliases):
     pinned = Food(
         name="Zzyzx Stable Food, raw", protein_g_per_100g=1.0,
         amino_acids=dict.fromkeys(AMINO_ACIDS, 40.0), digestibility_pdcaas=0.9, data_type="sr_legacy_food",

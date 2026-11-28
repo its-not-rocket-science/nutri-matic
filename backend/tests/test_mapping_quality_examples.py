@@ -39,6 +39,8 @@ def test_example_exact_alias_no_alarming_warning():
     no fallback, no validation warning — nothing here should read as a
     proxy/approximation to an end user."""
     db = _db_with("Onions, raw")
+    db.query(Food).filter(Food.name == "Onions, raw").one().fdc_id = 170000  # the real row "onion" is pinned to
+    db.commit()
     result = match_ingredient(db, "onion")
 
     assert result.method == "alias"
