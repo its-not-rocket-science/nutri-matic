@@ -302,6 +302,24 @@ class FoodNutrient(Base):
     amount_per_100g: Mapped[float] = mapped_column(Float, nullable=False)
 
 
+class FoundationNutrientBackfill(Base):
+    """Audit log for data migration 868a02252a15 (Foundation Foods energy
+    and folate backfill, canonical foods plan 1.3): one row per
+    food_nutrients row that migration inserted, so its downgrade removes
+    exactly those rows and nothing that was already present. Written and
+    read only by that migration; the app never touches it. No foreign
+    keys, so a re-ingest that replaces food_nutrients is never blocked by
+    it. Must match the migration's create_table exactly (see
+    check_schema_drift.py)."""
+
+    __tablename__ = "foundation_nutrient_backfill"
+
+    food_nutrient_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    food_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    nutrient_key: Mapped[str] = mapped_column(String, nullable=False)
+    amount_per_100g: Mapped[float] = mapped_column(Float, nullable=False)
+
+
 class Recipe(Base):
     __tablename__ = "recipes"
 

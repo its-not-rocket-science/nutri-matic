@@ -198,7 +198,9 @@ def test_downgrade_removes_only_what_upgrade_inserted(monkeypatch):
     from app import foundation_nutrients
 
     engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False}, poolclass=StaticPool)
-    Base.metadata.create_all(bind=engine)
+    # the schema as it is before this revision: its log table is the migration's to create
+    Base.metadata.create_all(bind=engine, tables=[t for name, t in Base.metadata.tables.items()
+                                                  if name != "foundation_nutrient_backfill"])
     session = sessionmaker(bind=engine)()
     session.add_all([
         Food(id=1, fdc_id=321358, data_type="foundation_food", name="Hummus, commercial", protein_g_per_100g=7.0,
