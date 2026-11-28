@@ -152,6 +152,9 @@ class ApplyResult:
     food_missing: int = 0
     name_mismatch: list[str] = field(default_factory=list)
     skipped_reason: str | None = None
+    # (food_nutrients.id, food_id, nutrient_key, amount) of each row this
+    # call inserted, so a caller can record exactly what it added.
+    inserted_rows: list[tuple[int, int, str, float]] = field(default_factory=list)
 
     def summary(self) -> str:
         if self.skipped_reason:
@@ -168,6 +171,7 @@ def apply(db: Session, rows: list[Backfill]) -> ApplyResult:
     if db.execute(select(Food.id).where(Food.fdc_id.isnot(None)).limit(1)).first() is None:
         return ApplyResult(skipped_reason="no FDC catalogue rows")
     result = ApplyResult()
+    added: list[FoodNutrient] = []
     foods = {f.fdc_id: f for f in db.execute(select(Food).where(
         Food.fdc_id.in_({r.fdc_id for r in rows}), Food.data_type == "foundation_food")).scalars()}
     existing = set(db.execute(select(FoodNutrient.food_id, FoodNutrient.nutrient_key).where(
@@ -183,10 +187,13 @@ def apply(db: Session, rows: list[Backfill]) -> ApplyResult:
         if (food.id, r.nutrient_key) in existing:
             result.already_present += 1
             continue
-        db.add(FoodNutrient(food_id=food.id, nutrient_key=r.nutrient_key, amount_per_100g=r.amount))
+        row = FoodNutrient(food_id=food.id, nutrient_key=r.nutrient_key, amount_per_100g=r.amount)
+        db.add(row)
+        added.append(row)
         existing.add((food.id, r.nutrient_key))
         result.inserted += 1
     db.flush()
+    result.inserted_rows = [(row.id, row.food_id, row.nutrient_key, row.amount_per_100g) for row in added]
     return result
 
 

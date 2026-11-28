@@ -17,8 +17,12 @@ FDC release), is skipped and counted. Pinned to the extract's sha256;
 skipped on a database with no FDC catalogue rows. Nutrient rows are not
 part of the catalogue checksum, so phytate stable ids are unaffected.
 
-downgrade() removes exactly the rows whose (fdc_id, nutrient, amount)
-match the extract, i.e. what this migration added.
+Each row it inserts is recorded in foundation_nutrient_backfill (id,
+food, nutrient, amount). downgrade() deletes only those rows, and only
+while they still hold the recorded values, then drops the log. A value
+that was already present (from a newer ingest or a manual
+`python -m app.foundation_nutrients load`) was not added here, so it is
+never removed.
 """
 from typing import Sequence, Union
 
@@ -34,11 +38,20 @@ branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
 EXTRACT_SHA256 = "c7347c34dfaf8eaee4e7736edc51394e18a8b969eab078346a1267c0ab72e11d"
+LOG_TABLE = "foundation_nutrient_backfill"
 
 
 def upgrade() -> None:
     from app.foundation_nutrients import apply, file_sha256, load_extract
 
+    log = op.create_table(
+        LOG_TABLE,
+        # no FK: the log must not block a re-ingest that replaces food_nutrients
+        sa.Column("food_nutrient_id", sa.Integer, primary_key=True, autoincrement=False),
+        sa.Column("food_id", sa.Integer, nullable=False),
+        sa.Column("nutrient_key", sa.String, nullable=False),
+        sa.Column("amount_per_100g", sa.Float, nullable=False),
+    )
     current = file_sha256()
     if current != EXTRACT_SHA256:
         print(f"foundation nutrients: extract sha256 {current} is not this revision's pin; a later revision loads it")
@@ -46,19 +59,18 @@ def upgrade() -> None:
     db = Session(bind=op.get_bind())
     result = apply(db, load_extract())
     db.flush()
+    if result.inserted_rows:
+        op.bulk_insert(log, [{"food_nutrient_id": i, "food_id": f, "nutrient_key": k, "amount_per_100g": a}
+                             for i, f, k, a in result.inserted_rows])
     print(result.summary())
     for line in result.name_mismatch[:20]:
         print(f"  name mismatch: {line}")
 
 
 def downgrade() -> None:
-    from app.foundation_nutrients import file_sha256, load_extract
-
-    if file_sha256() != EXTRACT_SHA256:
-        raise RuntimeError("the extract on disk is not the one this revision loaded; downgrade by hand")
-    bind = op.get_bind()
-    for r in load_extract():
-        bind.execute(sa.text(
-            "DELETE FROM food_nutrients WHERE nutrient_key = :key AND amount_per_100g = :amount AND food_id IN "
-            "(SELECT id FROM foods WHERE fdc_id = :fdc_id AND data_type = 'foundation_food')"
-        ), {"key": r.nutrient_key, "amount": r.amount, "fdc_id": r.fdc_id})
+    op.execute(sa.text(
+        f"DELETE FROM food_nutrients WHERE EXISTS (SELECT 1 FROM {LOG_TABLE} l "
+        "WHERE l.food_nutrient_id = food_nutrients.id AND l.food_id = food_nutrients.food_id "
+        "AND l.nutrient_key = food_nutrients.nutrient_key AND l.amount_per_100g = food_nutrients.amount_per_100g)"
+    ))
+    op.drop_table(LOG_TABLE)

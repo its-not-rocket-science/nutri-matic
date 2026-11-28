@@ -177,3 +177,51 @@ def test_ingest_applies_the_fallbacks(monkeypatch, tmp_path):
     assert got[(789890, "energy")] == 366.0  # general factors when that's all there is
     assert (789890, "folate") not in got  # enriched: total folate would understate DFE
     session.close()
+
+
+# --- the migration ---------------------------------------------------------
+
+def _run_migration(engine, step):
+    import importlib.util
+
+    from alembic.migration import MigrationContext
+    from alembic.operations import Operations
+
+    spec = importlib.util.spec_from_file_location("m868a02252a15", MIGRATION)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    with engine.begin() as conn, Operations.context(MigrationContext.configure(conn)):
+        getattr(module, step)()
+
+
+def test_downgrade_removes_only_what_upgrade_inserted(monkeypatch):
+    from app import foundation_nutrients
+
+    engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    Base.metadata.create_all(bind=engine)
+    session = sessionmaker(bind=engine)()
+    session.add_all([
+        Food(id=1, fdc_id=321358, data_type="foundation_food", name="Hummus, commercial", protein_g_per_100g=7.0,
+             amino_acids={}),
+        Food(id=2, fdc_id=2685577, data_type="foundation_food", name="Eggplant, raw, renamed", protein_g_per_100g=1.0,
+             amino_acids={}),
+        # already there before the migration, with the extract's own amounts:
+        # from a newer ingest, a manual load, or (food 2) under another name
+        FoodNutrient(food_id=1, nutrient_key="folate", amount_per_100g=83.0),
+        FoodNutrient(food_id=2, nutrient_key="energy", amount_per_100g=25.0),
+    ])
+    session.commit()
+    monkeypatch.setattr(foundation_nutrients, "load_extract", lambda: ROWS)
+
+    def values():
+        return sorted(session.execute(select(FoodNutrient.food_id, FoodNutrient.nutrient_key,
+                                             FoodNutrient.amount_per_100g)).tuples())
+
+    before = values()
+    _run_migration(engine, "upgrade")
+    session.expire_all()
+    assert values() == sorted(before + [(1, "energy", 229.0)])
+    _run_migration(engine, "downgrade")
+    session.expire_all()
+    assert values() == before
+    session.close()
