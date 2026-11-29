@@ -1,4 +1,6 @@
-from app.dietary_tags import evaluate_food
+import pytest
+
+from app.dietary_tags import _name_matches_tag, evaluate_food
 
 
 def test_no_constraints_is_ok():
@@ -99,3 +101,42 @@ def test_dairy_butter_still_caught_via_dairy_keyword():
 def test_unknown_tag_key_is_ignored_not_crash():
     result = evaluate_food("Onions, raw", "sr_legacy_food", None, [("not_a_real_tag", "hard_exclude")])
     assert result.status == "ok"
+
+
+# --- wheat / gluten: foods whose wheat the USDA name doesn't spell out ------
+
+@pytest.mark.parametrize("name", [
+    "Bread, white, commercially prepared (includes soft bread crumbs)",
+    "Bread, pita, white, enriched",
+    "Noodles, egg, dry, enriched",
+    "Pasta, dry, enriched",
+    "Couscous, dry",
+    "Bulgur, dry",
+    "Semolina, enriched",
+    "Spelt, uncooked",
+    "Crackers, matzo, plain",
+    "Cookies, graham crackers, plain or honey (includes cinnamon)",
+    "Cake, angelfood, commercially prepared",
+    "Croutons, plain",
+    "Bread, stuffing, dry mix",
+    "Pie crust, deep dish, frozen, baked, made with enriched flour",
+    "Restaurant, family style, fish fillet, battered or breaded, fried",
+    "Alcoholic beverage, beer, regular, BUDWEISER",
+    "Soy sauce made from soy and wheat (shoyu)",
+    "Sauce, teriyaki, ready-to-serve",
+])
+def test_wheat_foods_are_flagged_for_gluten(name):
+    assert _name_matches_tag(name, "wheat_gluten")
+    assert evaluate_food(name, "sr_legacy_food", None, [("wheat_gluten", "hard_exclude")]).status == "excluded"
+
+
+@pytest.mark.parametrize("name", [
+    "Rice, white, long-grain, regular, unenriched, cooked without salt",
+    "Potatoes, flesh and skin, raw",
+    "Corn, sweet, yellow, raw",
+    "Quinoa, uncooked",
+    "Beans, kidney, red, mature seeds, canned, drained solids",
+    "Tortillas, ready-to-bake or -fry, corn",
+])
+def test_naturally_gluten_free_staples_are_not_flagged(name):
+    assert not _name_matches_tag(name, "wheat_gluten")

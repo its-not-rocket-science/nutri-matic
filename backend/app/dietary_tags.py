@@ -64,7 +64,29 @@ TAGS: dict[str, dict] = {
     },
     "egg": {"label": "Egg", "keywords": ["egg"]},
     "soy": {"label": "Soy", "keywords": ["soy", "soya", "tofu", "edamame"]},
-    "wheat_gluten": {"label": "Wheat / gluten", "keywords": ["wheat", "gluten", "barley", "rye", "malt"]},
+    # Grains, then foods whose wheat the name doesn't say. USDA writes
+    # "Bread, white", "Noodles, egg", "Couscous, dry", so the grain words
+    # alone missed most wheat foods (55 of 81 SR "Bread, ..." rows). These
+    # err towards flagging: rice noodles, rice crackers, rice cakes,
+    # tamari and gluten-free breads match too, which for a coeliac hard
+    # exclusion is the safe failure. Not listed: "bran" (matches "brand"),
+    # "cereal" (rice and corn cereals), "tortilla" (corn tortillas; flour
+    # tortillas match "flour"), "pie" (matches "puppies", "krispies"; pie
+    # crusts match "pie crust"). "flour" also flags rice, corn and nut
+    # flours, the safe direction.
+    "wheat_gluten": {"label": "Wheat / gluten", "keywords": [
+        "wheat", "gluten", "barley", "rye", "malt", "flour", "batter",
+        "spelt", "durum", "semolina", "couscous", "bulgur", "farina", "farro", "einkorn", "kamut", "triticale",
+        "seitan",
+        "bread", "dough", "bagel", "croissant", "muffin", "crumpet", "scone", "brioche", "baguette", "ciabatta",
+        "focaccia", "pita", "naan", "chapati", "roti", "matzo", "matzah", "crouton", "panko", "stuffing",
+        "pasta", "spaghetti", "macaroni", "noodle", "lasagna", "lasagne", "ravioli", "tortellini", "gnocchi",
+        "orzo", "vermicelli", "fettuccine", "linguine", "rigatoni", "penne", "rotini", "fusilli", "udon", "ramen",
+        "soba", "dumpling",
+        "cracker", "biscuit", "cookie", "wafer", "graham", "pretzel", "cake", "pastry", "pie crust", "doughnut",
+        "donut", "waffle", "pizza",
+        "beer", "soy sauce", "shoyu", "teriyaki", "gravy",
+    ]},
     "fish": {
         "label": "Fish",
         "keywords": ["fish", "salmon", "tuna", "cod", "anchov", "sardine", "halibut", "trout", "tilapia"],
