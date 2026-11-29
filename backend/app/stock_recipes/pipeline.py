@@ -96,6 +96,7 @@ def _new_candidate(entry: ManifestEntry) -> dict:
         "retrieved_at": None,
         "source_licence": None,
         "parsed_ingredients": None,
+        "parser_version": None,
         "matches": None,
         "match_coverage_lines": None,
         "match_coverage_mass": None,
@@ -243,6 +244,7 @@ def cmd_parse(args) -> int:
             stats["rejected"] += 1
             continue
         cand["parsed_ingredients"] = [asdict(p) for p in parsed]
+        cand["parser_version"] = PARSER_VERSION
         cand["stock_status"] = "parsed"
         stats["parsed"] += 1
 
@@ -288,6 +290,16 @@ def cmd_match(args) -> int:
     return 0
 
 
+def _reparse_if_stale(cand: dict) -> None:
+    """A cached parse from an older parser is redone from the raw lines, so
+    a parser fix reaches candidates parsed before it. Parsing is
+    deterministic and reads nothing but the raw lines."""
+    if cand.get("parser_version") == PARSER_VERSION or not cand.get("raw_ingredient_lines"):
+        return
+    cand["parsed_ingredients"] = [asdict(p) for p in parse_ingredient_lines(cand["raw_ingredient_lines"])]
+    cand["parser_version"] = PARSER_VERSION
+
+
 def _match_candidate(db: Session, cand: dict, min_coverage: float) -> None:
     """A line with no stated quantity at all ("Salt, to taste") can never
     become a RecipeIngredient (quantity_g is required) regardless of how
@@ -298,6 +310,7 @@ def _match_candidate(db: Session, cand: dict, min_coverage: float) -> None:
     review-file transparency) but excluded from both — otherwise every
     recipe with "salt and pepper to taste" would be needlessly penalised,
     and coverage would say nothing about actual match quality."""
+    _reparse_if_stale(cand)
     parsed_ingredients = [ParsedIngredient(**p) for p in cand["parsed_ingredients"]]
     match_rows: list[dict] = []
     resolutions: list[tuple[bool, float | None]] = []

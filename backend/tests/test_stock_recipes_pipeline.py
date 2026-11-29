@@ -485,3 +485,37 @@ def test_cmd_validate_aliases_reports_dangling_preferred_target(env, monkeypatch
     )
     args = _args(env.cache_dir)
     assert pipeline.cmd_validate_aliases(args) == 1
+
+
+def test_parse_records_the_parser_version(env):
+    args = _args(env.cache_dir)
+    pipeline.cmd_discover(args)
+    pipeline.cmd_fetch(args)
+    pipeline.cmd_parse(args)
+    cache = pipeline._load_cache(env.cache_dir)
+    assert {c["parser_version"] for c in cache.values()} == {pipeline.PARSER_VERSION}
+
+
+def test_a_candidate_parsed_by_an_older_parser_is_reparsed(env):
+    # Shaped like the real chilli con carne cache entry: parsed before the
+    # "1  400g tin" fix, so the beans were a bare count of 1 and dropped.
+    line = "1  400g tin kidney beans (approx. 240g, drained and rinsed)"
+    stale = {
+        "alternatives": [], "name": "400g tin kidney beans", "optional": False, "parsing_confidence": 1.0,
+        "prep_note": "approx. 240g, drained and rinsed", "quantity_max": 1.0, "quantity_min": 1.0,
+        "raw_text": line, "section": None, "unit": None,
+    }
+    cand = {"raw_ingredient_lines": [line], "parsed_ingredients": [stale], "servings": 4}
+
+    pipeline._reparse_if_stale(cand)
+
+    [parsed] = cand["parsed_ingredients"]
+    assert (parsed["quantity_min"], parsed["unit"], parsed["name"]) == (400.0, "g", "tin kidney beans")
+    assert cand["parser_version"] == pipeline.PARSER_VERSION
+
+
+def test_a_parse_from_the_current_parser_is_kept(env):
+    current = {"name": "kept as is"}
+    cand = {"raw_ingredient_lines": ["1 onion"], "parsed_ingredients": [current], "parser_version": pipeline.PARSER_VERSION}
+    pipeline._reparse_if_stale(cand)
+    assert cand["parsed_ingredients"] == [current]

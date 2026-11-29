@@ -18,7 +18,11 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-PARSER_VERSION = "1.0.0"
+# Bump whenever a line can parse differently. Cached candidates record the
+# version that parsed them, and match re-parses any that don't carry this
+# one. 1.1.0: "1  400g tin ..." multipack lines (b9a7ef4) shipped without a
+# bump, so candidates parsed before it kept the old reading.
+PARSER_VERSION = "1.1.0"
 
 # --- quantity parsing -------------------------------------------------
 
