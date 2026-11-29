@@ -1,6 +1,6 @@
 import pytest
 
-from app.dietary_tags import _name_matches_tag, evaluate_food
+from app.dietary_tags import NOT_MATCHING, STILL_MATCHING_WHEN, TAGS, _name_matches_tag, evaluate_food
 
 
 def test_no_constraints_is_ok():
@@ -140,3 +140,67 @@ def test_wheat_foods_are_flagged_for_gluten(name):
 ])
 def test_naturally_gluten_free_staples_are_not_flagged(name):
     assert not _name_matches_tag(name, "wheat_gluten")
+# --- substring false matches (NOT_MATCHING) --------------------------------
+
+@pytest.mark.parametrize("name, tag", [
+    ("Chicken, broilers or fryers, dark meat, thigh, meat only, raw", "wheat_gluten"),  # "rye" in "fryers"
+    ("Chicken, broilers or fryers, drumstick, meat only, raw", "alcohol"),  # "rum" in "drumstick"
+    ("Bread, crumbs, dry, grated, plain", "alcohol"),
+    ("Beef, New Zealand, imported, rump centre, separable lean only, raw", "alcohol"),
+    ("Eggplant, raw", "egg"),
+    ("Veggie burgers or soyburgers, unprepared", "egg"),
+    ("Cookies, graham crackers, plain or honey (includes cinnamon)", "pork"),
+    ("Fast foods, hamburger; single, regular patty; plain", "pork"),
+    ("Collards, raw", "pork"),
+    ("Melons, honeydew, raw", "honey"),
+    ("Potatoes, scalloped, home-prepared with butter", "shellfish"),
+    ("Gooseberries, raw", "poultry"),
+    ("Pepperidge Farm, Goldfish, Baked Snack Crackers, Original", "fish"),
+    ("Lambsquarters, raw", "meat"),
+    ("Fish, milkfish, raw", "milk"),
+    ("Chicken, broiler, rotisserie, BBQ, breast, meat only", "wheat_gluten"),  # "roti"
+    ("Beef, New Zealand, imported, sweetbread, raw", "wheat_gluten"),  # "bread"
+    ("Breadfruit, raw", "wheat_gluten"),
+    ("Seeds, pumpkin seeds (pepitas), raw", "wheat_gluten"),  # "pita"
+    ("Pitanga, (surinam-cherry), raw", "wheat_gluten"),
+])
+def test_keyword_inside_an_unrelated_word_is_not_a_match(name, tag):
+    assert not _name_matches_tag(name, tag)
+
+
+@pytest.mark.parametrize("name, tag", [
+    ("Rye bread", "wheat_gluten"),
+    ("Crackers, rye, wafers, plain", "wheat_gluten"),
+    ("Rum cake", "alcohol"),
+    ("Veggie egg roll", "egg"),
+    ("Egg, whole, raw, fresh", "egg"),
+    ("Ham, sliced, regular (approximately 11% fat)", "pork"),
+    ("Pork, cured, ham, rump, bone-in, separable lean only, unheated", "pork"),
+    ("Fast foods, hamburger; single, regular patty; plain", "meat"),  # hamburger is its own red-meat keyword
+    ("Lard", "pork"),
+    ("Honey", "honey"),
+    ("Scallops, mixed species, raw", "shellfish"),
+    ("Goose, domesticated, meat only, raw", "poultry"),
+    ("Fish, cod, Atlantic, raw", "fish"),
+    ("Lamb, ground, raw", "meat"),
+])
+def test_the_keyword_itself_still_matches(name, tag):
+    assert _name_matches_tag(name, tag)
+
+
+@pytest.mark.parametrize("name", [
+    "Chicken, broilers or fryers, breast, meat only, cooked, fried",  # coating removed: stays flagged (owner)
+    "Chicken, broilers or fryers, leg, meat and skin, cooked, fried, batter",
+    "Chicken, broilers or fryers, wing, meat and skin, cooked, fried, flour",
+])
+def test_fried_chicken_stays_flagged_for_gluten(name):
+    assert _name_matches_tag(name, "wheat_gluten")
+
+
+def test_false_words_really_contain_their_keyword_and_are_not_the_keyword():
+    for kw, words in NOT_MATCHING.items():
+        assert any(kw in tag["keywords"] for tag in TAGS.values()), kw
+        for word in words:
+            assert kw in word and word != kw and word.isalpha(), (kw, word)
+    for (kw, word), context in STILL_MATCHING_WHEN.items():
+        assert word in NOT_MATCHING[kw] and context
