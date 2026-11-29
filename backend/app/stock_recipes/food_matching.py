@@ -41,7 +41,7 @@ from ..dietary_tags import match_confidence as _data_type_confidence
 from ..models import Food
 from ..reference_patterns import AMINO_ACIDS
 from ..search import search_foods_by_name
-from .ingredient_aliases import ALIASES, REVIEWED_FALLBACKS, WHOLE_NAME_ONLY, AliasTarget
+from .ingredient_aliases import ALIASES, NO_NUTRIENT_INGREDIENTS, REVIEWED_FALLBACKS, WHOLE_NAME_ONLY, AliasTarget
 from .linguistic_normalisation import normalise_ingredient_name
 
 __all__ = [
@@ -50,6 +50,7 @@ __all__ = [
     "MatchResult",
     "CoverageResult",
     "match_ingredient",
+    "adds_no_nutrients",
     "compute_coverage",
     "validate_reviewed_mappings",
 ]
@@ -346,6 +347,12 @@ def _canonical_lookup(db: Session, normalised: str) -> Food | None:
         return None
     candidates.sort(key=lambda f: (f.data_type == "branded_food", _lacks_amino_acids(f), len(f.name)))
     return candidates[0]
+
+
+def adds_no_nutrients(name: str) -> bool:
+    """Water and ice: nothing to match (see ingredient_aliases.
+    NO_NUTRIENT_INGREDIENTS)."""
+    return normalise_ingredient_name(name) in NO_NUTRIENT_INGREDIENTS
 
 
 def match_ingredient(db: Session, name: str) -> MatchResult:
