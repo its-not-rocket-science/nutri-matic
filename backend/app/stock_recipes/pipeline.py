@@ -334,7 +334,7 @@ def _match_candidate(db: Session, cand: dict, min_coverage: float) -> None:
 
         grams = None
         if match.food is not None and quantity_stated:
-            conversion = convert(parsed.normalised_quantity, parsed.unit, parsed.name)
+            conversion = convert(parsed.normalised_quantity, parsed.unit, parsed.name, parsed.prep_note)
             if conversion is not None:
                 grams = conversion.grams
                 row["quantity_g"] = grams
