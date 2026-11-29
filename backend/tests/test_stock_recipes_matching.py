@@ -375,3 +375,21 @@ def test_water_lines_are_kept_but_do_not_count_as_unresolved(db):
     assert water["method"] == "no_nutrients" and water["food_id"] is None
     assert cand["unresolved_ingredients"] == []
     assert cand["match_coverage_lines"] == 1.0
+
+
+def test_preparation_note_picks_the_state_anchor():
+    engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    Base.metadata.create_all(bind=engine)
+    session = sessionmaker(bind=engine)()
+    session.add_all([
+        Food(name="Rice, white, long-grain, regular, raw, unenriched", fdc_id=169756, protein_g_per_100g=7.1,
+             amino_acids=dict.fromkeys(AMINO_ACIDS), data_type="sr_legacy_food"),
+        Food(name="Rice, white, long-grain, regular, unenriched, cooked without salt", fdc_id=169757,
+             protein_g_per_100g=2.7, amino_acids=dict.fromkeys(AMINO_ACIDS), data_type="sr_legacy_food"),
+    ])
+    session.commit()
+    assert match_ingredient(session, "rice", "cooked").food.fdc_id == 169757
+    assert match_ingredient(session, "cooked rice").food.fdc_id == 169757
+    assert match_ingredient(session, "rice").food.fdc_id == 169756
+    assert match_ingredient(session, "rice", "rinsed").food.fdc_id == 169756
+    session.close()

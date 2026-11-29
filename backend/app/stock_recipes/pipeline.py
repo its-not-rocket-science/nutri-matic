@@ -308,7 +308,7 @@ def _match_candidate(db: Session, cand: dict, min_coverage: float) -> None:
         no_nutrients = adds_no_nutrients(parsed.name)
         match: MatchResult = (
             MatchResult(food=None, method="no_nutrients", confidence=None) if no_nutrients
-            else match_ingredient(db, parsed.name)
+            else match_ingredient(db, parsed.name, parsed.prep_note)
         )
         row: dict[str, Any] = {
             "raw_text": parsed.raw_text,

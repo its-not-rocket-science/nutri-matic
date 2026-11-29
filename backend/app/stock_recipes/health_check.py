@@ -162,7 +162,7 @@ def _resolve_ingredients(db: Session, ingredient_lines: list[str]) -> tuple[list
             continue  # water/ice: nothing to match, not a coverage gap
         quantity_stated = p.normalised_quantity is not None
         grams = None
-        match = match_ingredient(db, p.name)
+        match = match_ingredient(db, p.name, p.prep_note)
         if match.food is not None and quantity_stated:
             conversion = convert(p.normalised_quantity, p.unit, p.name)
             if conversion is not None:
