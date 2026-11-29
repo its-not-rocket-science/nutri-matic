@@ -393,3 +393,26 @@ def test_preparation_note_picks_the_state_anchor():
     assert match_ingredient(session, "rice").food.fdc_id == 169756
     assert match_ingredient(session, "rice", "rinsed").food.fdc_id == 169756
     session.close()
+
+
+def test_missing_state_row_is_found_by_its_own_name_or_left_unresolved():
+    engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    Base.metadata.create_all(bind=engine)
+    session = sessionmaker(bind=engine)()
+    session.add_all([
+        # Only the uncooked row, and the cooked row re-ingested under a new fdc_id.
+        Food(name="Rice, white, long-grain, regular, raw, unenriched", fdc_id=169756, protein_g_per_100g=7.1,
+             amino_acids=dict.fromkeys(AMINO_ACIDS), data_type="sr_legacy_food"),
+        Food(name="Rice, white, long-grain, regular, unenriched, cooked without salt", fdc_id=999001,
+             protein_g_per_100g=2.7, amino_acids=dict.fromkeys(AMINO_ACIDS), data_type="sr_legacy_food"),
+        Food(name="Chickpeas (garbanzo beans, bengal gram), mature seeds, canned, drained solids", fdc_id=173800,
+             protein_g_per_100g=7.0, amino_acids=dict.fromkeys(AMINO_ACIDS), data_type="sr_legacy_food"),
+    ])
+    session.commit()
+    cooked = match_ingredient(session, "rice", "cooked")
+    assert cooked.food.fdc_id == 999001 and cooked.used_fallback
+    # No dry chickpea row: not the drained tin, which the alias phrase names.
+    dry = match_ingredient(session, "chickpeas", "dried")
+    assert dry.food is None and dry.method is None
+    assert "dry" in dry.validation_warning
+    session.close()

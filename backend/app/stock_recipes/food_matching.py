@@ -395,7 +395,13 @@ def match_ingredient(db: Session, name: str, preparation: str | None = None) -> 
     state, base = preparation_state(normalised, preparation)
     if state is not None:
         fdc_id, expected = STATE_PINS[base][state]
-        target = replace(ALIASES[base], fdc_id=fdc_id, food_id=None, expected_food_name=expected)
+        # If the pinned row is missing, search for that state's own name:
+        # the alias's search phrase names the default state, so "rice,
+        # cooked" would find uncooked rice.
+        target = replace(
+            ALIASES[base], fdc_id=fdc_id, food_id=None, expected_food_name=expected,
+            search_phrase=" ".join(re.findall(r"[a-z0-9]+", expected.lower())),
+        )
         resolution = _resolve_alias_target(db, target)
         if resolution.foods:
             return MatchResult(
@@ -404,6 +410,13 @@ def match_ingredient(db: Session, name: str, preparation: str | None = None) -> 
                 preferred_fdc_id=target.fdc_id, preferred_food_id=None,
                 used_fallback=resolution.used_fallback, validation_warning=resolution.validation_warning,
             )
+        # Not in this catalogue: unresolved for review rather than a
+        # confident match in the other state.
+        return MatchResult(
+            food=None, method=None, confidence=None,
+            candidates=_candidates_from(search_foods_by_name(db, base, limit=5)),
+            validation_warning=f"reviewed {state} row for {base!r} ({expected}) is not in the catalogue",
+        )
     elif base != normalised:
         normalised = base  # "cooked rice" with no reviewed state: match as "rice"
 
