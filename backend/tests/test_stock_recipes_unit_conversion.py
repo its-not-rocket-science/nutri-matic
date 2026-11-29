@@ -89,3 +89,40 @@ def test_counted_items_have_a_weight_and_a_reviewed_food(line, grams, food):
 
 def test_bun_does_not_weigh_a_bunch():
     assert convert(1, None, "bunch of coriander") is None
+
+
+@pytest.mark.parametrize("line, grams", [
+    ("1 tbsp fresh parsley, chopped", 3.8),
+    ("2 tbsp fresh basil, chopped", 5.4),
+    ("1 tbsp fresh coriander, chopped", 3.8),
+    ("1 tbsp fresh ginger, grated", 6.0),
+    ("1 tsp fresh thyme leaves", 0.8),
+    ("1 tsp dried oregano", 1.0),
+    ("1 tsp thyme", 1.0),
+    ("1 tsp ground cumin", 2.1),
+    ("1 tsp smoked paprika", 2.3),
+    ("1 tsp turmeric", 3.0),
+    ("1 tsp ground ginger", 1.8),
+    ("1 tsp freshly ground black pepper", 2.3),
+])
+def test_herb_and_spice_spoons_use_the_usda_household_weights(line, grams):
+    parsed = parse_ingredient_line(line)
+    result = convert(parsed.normalised_quantity, parsed.unit, parsed.name, parsed.prep_note)
+    assert result.grams == pytest.approx(grams, abs=0.06)
+    assert result.assumptions["source"] == "density_table"
+
+
+@pytest.mark.parametrize("name, density", [
+    ("brown sugar", 0.93),  # longest keyword wins over "sugar"
+    ("icing sugar", 0.56),
+    ("rice vinegar", 1.0),  # vinegar, not rice
+    ("cornflour", 0.53),  # a keyword may follow other letters
+    ("olive oils", 0.92),
+])
+def test_the_longest_density_keyword_wins(name, density):
+    assert convert(1, "tbsp", name).assumptions["density_g_per_ml"] == density
+
+
+@pytest.mark.parametrize("name", ["boiling water", "buttermilk"])
+def test_a_density_keyword_cannot_run_into_following_letters(name):
+    assert convert(100, "ml", name).assumptions["source"] == "water_density_fallback"

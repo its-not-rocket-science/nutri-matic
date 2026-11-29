@@ -56,6 +56,36 @@ DENSITY_G_PER_ML: dict[str, float] = {
     "grated cheese": 0.4,
     "breadcrumbs": 0.44,
     "cocoa": 0.53,
+    "vinegar": 1.0,  # so "rice vinegar" isn't weighed as rice
+    # Herbs and spices, from the USDA SR Legacy household measures
+    # (food_portion.csv) of the row named in each comment: grams per tsp / 5,
+    # or per tbsp / 15. Signed off 2026-11-29.
+    "fresh basil": 0.18,  # Basil, fresh: 2 tbsp chopped 5.3 g
+    "fresh parsley": 0.25,  # Parsley, fresh: 1 tbsp 3.8 g
+    "fresh coriander": 0.25,  # chopped parsley's figure; USDA has loose leaves only
+    "fresh dill": 0.25,  # chopped parsley's figure; USDA has sprigs only
+    "fresh thyme": 0.16,  # Thyme, fresh: 1 tsp 0.8 g (keeps it off dried thyme)
+    "fresh ginger": 0.4,  # Ginger root, raw: 1 tsp 2 g
+    "dried basil": 0.14,  # Spices, basil, dried: 1 tsp leaves 0.7 g
+    "dried oregano": 0.2,  # Spices, oregano, dried: 1 tsp leaves 1 g
+    "dried thyme": 0.2,  # Spices, thyme, dried: 1 tsp leaves 1 g
+    "thyme": 0.2,  # a spoon of plain "thyme" is dried
+    "dried rosemary": 0.24,  # Spices, rosemary, dried: 1 tsp 1.2 g
+    "mixed herbs": 0.2,  # no USDA row; dried thyme and oregano leaves
+    "herbes de provence": 0.2,  # no USDA row; dried thyme and oregano leaves
+    "cumin": 0.42,  # Spices, cumin seed: 1 tsp 2.1 g
+    "paprika": 0.46,  # Spices, paprika: 1 tsp 2.3 g
+    "turmeric": 0.6,  # Spices, turmeric, ground: 1 tsp 3 g
+    "chilli powder": 0.54,  # Spices, chili powder: 1 tsp 2.7 g
+    "chili powder": 0.54,
+    "chilli flakes": 0.36,  # Spices, pepper, red or cayenne: 1 tsp 1.8 g
+    "curry powder": 0.4,  # Spices, curry powder: 1 tsp 2 g
+    "garam masala": 0.4,  # no USDA row; curry powder's figure
+    "coriander": 0.36,  # Spices, coriander seed (ground): 1 tsp 1.8 g
+    "ground ginger": 0.36,  # Spices, ginger, ground: 1 tsp 1.8 g
+    "mustard powder": 0.4,  # Spices, mustard seed, ground: 1 tsp 2 g
+    "black pepper": 0.46,  # Spices, pepper, black: 1 tsp ground 2.3 g
+    "garlic granules": 0.62,  # Spices, garlic powder: 1 tsp 3.1 g
 }
 
 # grams for one unit of a specific ingredient — checked before the generic
@@ -195,10 +225,19 @@ class ConversionResult:
     assumptions: dict | None  # None for confidence == "exact"
 
 
+_DENSITY_PATTERNS = [
+    (re.compile(re.escape(keyword) + r"s?(?![a-z])"), DENSITY_G_PER_ML[keyword])
+    for keyword in sorted(DENSITY_G_PER_ML, key=len, reverse=True)
+]
+
+
 def _density_for(ingredient_name: str) -> tuple[float, bool]:
+    """The longest keyword in the name wins ("brown sugar" over "sugar").
+    A keyword can't run into following letters, so "oil" isn't "boiling";
+    it may follow them, so "cornflour" is still flour."""
     name = ingredient_name.lower()
-    for keyword, density in DENSITY_G_PER_ML.items():
-        if keyword in name:
+    for pattern, density in _DENSITY_PATTERNS:
+        if pattern.search(name):
             return density, True
     return 1.0, False  # water's density — a labelled assumption, not a guess
 
