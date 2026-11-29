@@ -375,14 +375,17 @@ ALIASES: dict[str, AliasTarget] = {
     "rapeseed oil": regional("oil canola rapeseed", "UK \"rapeseed oil\" is the US \"canola oil\" — same oil, different regional name."),
     "coconut oil": exact("oil coconut"),
     # Bare "rice" resolved to "Rice bran, crude" through the name-prefix
-    # tier. 55 of the 57 stock-recipe lines say "N g rice, cooked", and the
-    # preparation word is stripped before matching, so the cooked row.
-    "rice": exact("rice white long grain regular cooked", "Same food: white long-grain rice, cooked."),
+    # tier. Its state comes from the recipe line (STATE_PINS): "300 g rice,
+    # cooked" is the cooked row; a bare "250 g rice" is uncooked weight, the
+    # en-GB canonical default.
+    "rice": exact("rice white long grain regular raw", "Same food: white long-grain rice."),
+    "pasta": exact("pasta dry enriched", "Same food: dried pasta (the cooked row when the recipe says cooked)."),
+    "lentils": exact("lentils raw", "Same food: dried lentils (the cooked row when the recipe says cooked)."),
     # Bare "potato" resolved to "Potato flour" through the name-prefix tier.
     "potato": exact("potatoes flesh and skin raw", "Same food: a raw potato, flesh and skin."),
     "potatoes": exact("potatoes flesh and skin raw", "Same food: raw potatoes, flesh and skin."),
-    "brown rice": exact("rice brown cooked"),
-    "white rice": exact("rice white cooked"),
+    "brown rice": exact("rice brown long grain raw"),
+    "white rice": exact("rice white long grain regular raw"),
     "basmati rice": analogue(
         "rice white long grain cooked",
         "Basmati is a specific long-grain variety; the database has no dedicated basmati entry, so the generic long-grain white rice entry (nutritionally very similar) stands in.",
@@ -672,7 +675,9 @@ ALIASES: dict[str, AliasTarget] = {
 CANONICAL_PINS: dict[str, tuple[int, str]] = {
     'potato': (170026, 'Potatoes, flesh and skin, raw'),
     'potatoes': (170026, 'Potatoes, flesh and skin, raw'),
-    'rice': (169757, 'Rice, white, long-grain, regular, unenriched, cooked without salt'),
+    'rice': (169756, 'Rice, white, long-grain, regular, raw, unenriched'),
+    'pasta': (169736, 'Pasta, dry, enriched'),
+    'lentils': (172420, 'Lentils, raw'),
     'onion': (170000, 'Onions, raw'),
     'onions': (170000, 'Onions, raw'),
     'red onion': (790577, 'Onions, red, raw'),
@@ -722,9 +727,9 @@ CANONICAL_PINS: dict[str, tuple[int, str]] = {
     'sunflower oil': (171025, 'Oil, sunflower, linoleic, (approx. 65%)'),
     'rapeseed oil': (172336, 'Oil, canola'),
     'coconut oil': (171412, 'Oil, coconut'),
-    'brown rice': (169704, "Rice, brown, long-grain, cooked (Includes foods for USDA's Food Distribution Program)"),
-    'white rice': (169757, 'Rice, white, long-grain, regular, unenriched, cooked without salt'),
-    'basmati rice': (169757, 'Rice, white, long-grain, regular, unenriched, cooked without salt'),
+    'brown rice': (169703, "Rice, brown, long-grain, raw (Includes foods for USDA's Food Distribution Program)"),
+    'white rice': (169756, 'Rice, white, long-grain, regular, raw, unenriched'),
+    'basmati rice': (169756, 'Rice, white, long-grain, regular, raw, unenriched'),
     'red lentils': (174284, 'Lentils, pink or red, raw'),
     'green lentils': (172420, 'Lentils, raw'),
     'puy lentils': (172420, 'Lentils, raw'),
@@ -850,6 +855,14 @@ VARIANT_PINS: dict[str, tuple[int, str]] = {
 # "potato(es)" must not take "sweet potato" or "potato flour".
 WHOLE_NAME_ONLY: frozenset[str] = frozenset({"rice", "potato", "potatoes"})
 
+# Keys that match inside a longer name only when the other words are size
+# or form words ("small pasta", "dried lentils"). Any other word may name a
+# different food ("pasta sauce", "wholewheat pasta", "gluten-free pasta",
+# "lentil and bacon soup"), so the name goes on to the canonical and fuzzy
+# tiers, as it did before these keys existed, instead of taking the alias's
+# search phrase for plain dried pasta or lentils.
+SIZE_AND_FORM_ONLY: frozenset[str] = frozenset({"pasta", "lentils"})
+
 # Ingredient names (as normalised for matching) that add no nutrients, so
 # there is nothing to match: the catalogue has no plain water row (ingest
 # skips foods without protein), and searching for one found "Watermelon,
@@ -859,6 +872,48 @@ WHOLE_NAME_ONLY: frozenset[str] = frozenset({"rice", "potato", "potatoes"})
 NO_NUTRIENT_INGREDIENTS: frozenset[str] = frozenset({
     "water", "boiling water", "cold water", "warm water", "hot water", "tap water", "ice", "ice cubes",
 })
+
+# Preparation state on the recipe line ("300 g rice, cooked", "cooked
+# brown rice", "400 g chickpeas, drained") picks the reviewed canonical
+# anchor for that state. Without a state word the alias's own pin applies:
+# the en-GB canonical default (dry rice, pasta and lentils; drained tinned
+# chickpeas and kidney beans). Green and Puy lentils use plain lentils'
+# cooked anchor, the only cooked lentil row reviewed.
+STATE_PINS: dict[str, dict[str, tuple[int, str]]] = {
+    "rice": {"dry": (169756, 'Rice, white, long-grain, regular, raw, unenriched'), "cooked_boiled": (169757, 'Rice, white, long-grain, regular, unenriched, cooked without salt')},
+    "white rice": {"dry": (169756, 'Rice, white, long-grain, regular, raw, unenriched'), "cooked_boiled": (169757, 'Rice, white, long-grain, regular, unenriched, cooked without salt')},
+    "basmati rice": {"dry": (169756, 'Rice, white, long-grain, regular, raw, unenriched'), "cooked_boiled": (169757, 'Rice, white, long-grain, regular, unenriched, cooked without salt')},
+    "brown rice": {"dry": (169703, "Rice, brown, long-grain, raw (Includes foods for USDA's Food Distribution Program)"), "cooked_boiled": (169704, "Rice, brown, long-grain, cooked (Includes foods for USDA's Food Distribution Program)")},
+    "pasta": {"dry": (169736, 'Pasta, dry, enriched'), "cooked_boiled": (169737, 'Pasta, cooked, enriched, without added salt')},
+    "spaghetti": {"dry": (169736, 'Pasta, dry, enriched'), "cooked_boiled": (169737, 'Pasta, cooked, enriched, without added salt')},
+    "penne": {"dry": (169736, 'Pasta, dry, enriched'), "cooked_boiled": (169737, 'Pasta, cooked, enriched, without added salt')},
+    "lentils": {"dry": (172420, 'Lentils, raw'), "cooked_boiled": (172421, 'Lentils, mature seeds, cooked, boiled, without salt')},
+    "green lentils": {"dry": (172420, 'Lentils, raw'), "cooked_boiled": (172421, 'Lentils, mature seeds, cooked, boiled, without salt')},
+    "puy lentils": {"dry": (172420, 'Lentils, raw'), "cooked_boiled": (172421, 'Lentils, mature seeds, cooked, boiled, without salt')},
+    "chickpeas": {
+        "dry": (173756, 'Chickpeas (garbanzo beans, bengal gram), mature seeds, raw'),
+        "cooked_boiled": (173757, 'Chickpeas (garbanzo beans, bengal gram), mature seeds, cooked, boiled, without salt'),
+        "canned_drained": (173800, 'Chickpeas (garbanzo beans, bengal gram), mature seeds, canned, drained solids'),
+    },
+    "kidney beans": {
+        "dry": (173744, 'Beans, kidney, red, mature seeds, raw'),
+        "cooked_boiled": (175194, 'Beans, kidney, red, mature seeds, cooked, boiled, without salt'),
+        "canned_drained": (174285, 'Beans, kidney, red, mature seeds, canned, drained solids'),
+    },
+    "black beans": {
+        "dry": (175186, 'Beans, black turtle, mature seeds, raw'),
+        "canned_with_liquid": (175188, 'Beans, black turtle, mature seeds, canned'),
+    },
+}
+
+# Words on a recipe line that name a preparation state, in precedence
+# order: "lentils, cooked and drained" is cooked; "chickpeas, drained and
+# rinsed" is a drained tin. "raw" means uncooked for these dried foods.
+STATE_WORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("cooked_boiled", ("cooked", "boiled")),
+    ("canned_drained", ("drained", "rinsed", "tinned", "canned")),
+    ("dry", ("uncooked", "dry", "dried", "raw")),
+)
 
 _PINS = {**CANONICAL_PINS, **VARIANT_PINS}
 ALIASES = {

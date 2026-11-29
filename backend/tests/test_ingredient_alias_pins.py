@@ -7,7 +7,7 @@ from app.canonical_foods.csv_schema import CSV_PATH, load_file
 import pytest
 
 from app.stock_recipes.food_matching import _ALIAS_PATTERNS, _find_in_table
-from app.stock_recipes.ingredient_aliases import ALIASES, CANONICAL_PINS, VARIANT_PINS, validate_alias_schema
+from app.stock_recipes.ingredient_aliases import ALIASES, CANONICAL_PINS, STATE_PINS, VARIANT_PINS, validate_alias_schema
 
 # Aliases whose pin reuses the canonical of a base phrase that is itself
 # a canonical alias.
@@ -52,8 +52,9 @@ def test_pins_are_applied_and_only_to_known_entries():
 
 
 def test_multi_state_aliases_pin_the_state_their_phrase_names():
-    assert CANONICAL_PINS["white rice"][1].endswith("cooked without salt")
-    assert CANONICAL_PINS["brown rice"][1].startswith("Rice, brown, long-grain, cooked")
+    # no state on the line: the en-GB canonical default (uncooked weight)
+    assert CANONICAL_PINS["white rice"][1] == "Rice, white, long-grain, regular, raw, unenriched"
+    assert CANONICAL_PINS["brown rice"][1].startswith("Rice, brown, long-grain, raw")
     assert CANONICAL_PINS["spaghetti"][1] == "Pasta, dry, enriched"
     assert CANONICAL_PINS["chickpeas"][1].endswith("canned, drained solids")
     assert CANONICAL_PINS["tomato puree"][1].startswith("Tomato products, canned, paste")
@@ -103,10 +104,27 @@ def test_other_extra_words_drop_the_pin_and_use_the_search_phrase(name):
     assert target.search_phrase
 
 
-def test_bare_rice_is_cooked_white_rice_and_matches_only_the_whole_name():
-    assert _find_in_table("rice", ALIASES, _ALIAS_PATTERNS).fdc_id == 169757  # was "Rice bran, crude"
+def test_bare_rice_is_uncooked_white_rice_and_matches_only_the_whole_name():
+    assert _find_in_table("rice", ALIASES, _ALIAS_PATTERNS).fdc_id == 169756  # was "Rice bran, crude"
     for name in ("rice vinegar", "rice noodles", "pudding rice"):
         assert _find_in_table(name, ALIASES, _ALIAS_PATTERNS) is None
+
+
+@pytest.mark.parametrize("name, fdc_id", [
+    ("pasta", 169736), ("small pasta", 169736), ("dried pasta", 169736),
+    ("lentils", 172420), ("dried lentils", 172420),
+])
+def test_pasta_and_lentils_keep_their_pin_with_size_and_form_words(name, fdc_id):
+    assert _find_in_table(name, ALIASES, _ALIAS_PATTERNS).fdc_id == fdc_id
+
+
+@pytest.mark.parametrize("name", [
+    "pasta sauce", "wholewheat pasta", "gluten free pasta", "tomato pasta bake",
+    "lentils in water", "brown lentils",
+])
+def test_pasta_and_lentils_do_not_take_names_with_other_words(name):
+    # Left to the canonical and fuzzy tiers, not plain dried pasta/lentils.
+    assert _find_in_table(name, ALIASES, _ALIAS_PATTERNS) is None
 
 
 def test_bare_potato_is_a_raw_potato_and_matches_only_the_whole_name():
@@ -124,3 +142,35 @@ def test_water_adds_no_nutrients(name, expected):
     from app.stock_recipes.food_matching import adds_no_nutrients
 
     assert adds_no_nutrients(name) is expected
+
+
+# --- preparation state on the recipe line (STATE_PINS) ---------------------
+
+def test_state_pins_are_reviewed_anchors_and_include_the_default():
+    anchors = _anchors()
+    for key, variants in STATE_PINS.items():
+        assert key in ALIASES and ALIASES[key].fdc_id is not None, key
+        assert (ALIASES[key].fdc_id, ALIASES[key].expected_food_name) in variants.values(), key  # default is a state
+        phrase = {"green lentils": "lentils", "puy lentils": "lentils"}.get(key, key)
+        for pin in variants.values():
+            assert pin in anchors[phrase] | anchors.get(key, set()), (key, pin)
+
+
+@pytest.mark.parametrize("name, note, state", [
+    ("rice", "cooked", "cooked_boiled"),
+    ("rice", None, None),  # the alias's own pin: uncooked
+    ("basmati rice", "rinsed", None),  # rinsing doesn't cook it
+    ("cooked brown rice", None, "cooked_boiled"),
+    ("pasta", "cooked", "cooked_boiled"),
+    ("green lentils", "cooked", "cooked_boiled"),
+    ("chickpeas", "drained and rinsed", "canned_drained"),
+    ("kidney beans", "cooked", "cooked_boiled"),
+    ("black beans", "drained", "canned_with_liquid"),  # the only reviewed tinned row
+    ("lentils", "cooked and drained", "cooked_boiled"),  # cooked wins over drained
+    ("dried egg noodles", None, None),  # no state variants
+    ("onion", "chopped", None),
+])
+def test_preparation_state(name, note, state):
+    from app.stock_recipes.food_matching import normalise_ingredient_name, preparation_state
+
+    assert preparation_state(normalise_ingredient_name(name), note)[0] == state

@@ -41,7 +41,10 @@ from ..dietary_tags import match_confidence as _data_type_confidence
 from ..models import Food
 from ..reference_patterns import AMINO_ACIDS
 from ..search import search_foods_by_name
-from .ingredient_aliases import ALIASES, NO_NUTRIENT_INGREDIENTS, REVIEWED_FALLBACKS, WHOLE_NAME_ONLY, AliasTarget
+from .ingredient_aliases import (
+    ALIASES, NO_NUTRIENT_INGREDIENTS, REVIEWED_FALLBACKS, SIZE_AND_FORM_ONLY, STATE_PINS, STATE_WORDS, WHOLE_NAME_ONLY,
+    AliasTarget,
+)
 from .linguistic_normalisation import normalise_ingredient_name
 
 __all__ = [
@@ -91,6 +94,8 @@ def _find_in_table(normalised: str, table: dict[str, AliasTarget], patterns: lis
         if pattern.search(normalised):
             target = table[key]
             extra = set(pattern.sub(" ", normalised, count=1).split())
+            if key in SIZE_AND_FORM_ONLY and not extra <= _SIZE_AND_FORM_WORDS:
+                continue
             if (target.fdc_id is not None or target.food_id is not None) and not extra <= _SIZE_AND_FORM_WORDS:
                 return replace(target, fdc_id=None, food_id=None, expected_food_name=None)
             return target
@@ -355,10 +360,65 @@ def adds_no_nutrients(name: str) -> bool:
     return normalise_ingredient_name(name) in NO_NUTRIENT_INGREDIENTS
 
 
-def match_ingredient(db: Session, name: str) -> MatchResult:
+def preparation_state(normalised: str, preparation: str | None) -> tuple[str | None, str]:
+    """(state, name without its leading state words) for a STATE_PINS
+    name, from the recipe line's preparation note and/or leading words of
+    the name ("cooked brown rice"). (None, normalised) when the name has no
+    state variants or the line names no state."""
+    words = normalised.split()
+    lead: list[str] = []
+    while words and any(words[0] in ws for _, ws in STATE_WORDS):
+        lead.append(words.pop(0))
+    base = " ".join(words)
+    if base not in STATE_PINS:
+        return None, normalised
+    said = set(lead) | set(re.findall(r"[a-z]+", (preparation or "").lower()))
+    variants = STATE_PINS[base]
+    for state, ws in STATE_WORDS:
+        if said & set(ws):
+            if state == "canned_drained" and state not in variants and "canned_with_liquid" in variants:
+                state = "canned_with_liquid"
+            if state in variants:
+                return state, base
+            break
+    return None, base if lead else normalised
+
+
+def match_ingredient(db: Session, name: str, preparation: str | None = None) -> MatchResult:
+    """`preparation` is the recipe line's preparation note ("cooked",
+    "drained and rinsed"); for a STATE_PINS name it picks the reviewed
+    anchor for that state."""
     normalised = normalise_ingredient_name(name)
     if not normalised:
         return MatchResult(food=None, method=None, confidence=None)
+
+    state, base = preparation_state(normalised, preparation)
+    if state is not None:
+        fdc_id, expected = STATE_PINS[base][state]
+        # If the pinned row is missing, search for that state's own name:
+        # the alias's search phrase names the default state, so "rice,
+        # cooked" would find uncooked rice.
+        target = replace(
+            ALIASES[base], fdc_id=fdc_id, food_id=None, expected_food_name=expected,
+            search_phrase=" ".join(re.findall(r"[a-z0-9]+", expected.lower())),
+        )
+        resolution = _resolve_alias_target(db, target)
+        if resolution.foods:
+            return MatchResult(
+                resolution.foods[0], "alias", target.confidence, _candidates_from(resolution.foods),
+                relationship=target.relationship.value, rationale=target.rationale,
+                preferred_fdc_id=target.fdc_id, preferred_food_id=None,
+                used_fallback=resolution.used_fallback, validation_warning=resolution.validation_warning,
+            )
+        # Not in this catalogue: unresolved for review rather than a
+        # confident match in the other state.
+        return MatchResult(
+            food=None, method=None, confidence=None,
+            candidates=_candidates_from(search_foods_by_name(db, base, limit=5)),
+            validation_warning=f"reviewed {state} row for {base!r} ({expected}) is not in the catalogue",
+        )
+    elif base != normalised:
+        normalised = base  # "cooked rice" with no reviewed state: match as "rice"
 
     fuzzy_matches = search_foods_by_name(db, normalised, limit=5)
     candidates = _candidates_from(fuzzy_matches)
