@@ -212,3 +212,16 @@ def test_false_words_really_contain_their_keyword_and_are_not_the_keyword():
             assert kw in word and word != kw and word.isalpha(), (kw, word)
     for (kw, word), context in STILL_MATCHING_WHEN.items():
         assert word in NOT_MATCHING[kw] and context
+
+
+@pytest.mark.parametrize("name", [
+    "Fast foods, hamburger; single, regular patty; plain",
+    "Hamburg steak",
+    "Hamberger patties",
+])
+def test_hamburger_spellings_are_red_meat_but_not_pork(name):
+    # "ham" inside them is suppressed for pork, so each spelling must be a
+    # red-meat keyword of its own, or a vegetarian filter would pass it
+    assert _name_matches_tag(name, "meat") and not _name_matches_tag(name, "pork")
+    assert evaluate_food(name, "sr_legacy_food", "vegetarian", []).status == "excluded"
+    assert evaluate_food(name, "branded_food", "vegan", []).status == "excluded"

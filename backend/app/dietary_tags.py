@@ -98,9 +98,11 @@ TAGS: dict[str, dict] = {
     "sesame": {"label": "Sesame", "keywords": ["sesame", "tahini"]},
     "meat": {
         "label": "Red meat",
-        # "hamburger" is listed itself: "ham" inside it is a false match for
-        # pork (NOT_MATCHING below), but a hamburger is still red meat
-        "keywords": ["beef", "pork", "lamb", "veal", "bacon", "ham", "hamburger", "sausage", "venison", "goat"],
+        # "hamburg" (covering "hamburger(s)") and "hamberger" are listed
+        # themselves: "ham" inside them is a false match for pork
+        # (NOT_MATCHING below), but a hamburger or Hamburg steak is still
+        # red meat
+        "keywords": ["beef", "pork", "lamb", "veal", "bacon", "ham", "hamburg", "hamberger", "sausage", "venison", "goat"],
     },
     "poultry": {"label": "Poultry", "keywords": ["chicken", "turkey", "duck", "goose", "poultry"]},
     "pork": {"label": "Pork", "keywords": ["pork", "bacon", "ham", "prosciutto", "lard", "pepperoni"]},
