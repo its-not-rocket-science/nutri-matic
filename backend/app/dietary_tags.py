@@ -183,7 +183,11 @@ NOT_MATCHING: dict[str, frozenset[str]] = {
         "pepita", "pepitas", "capital", "capitan", "hospitality", "pitaya", "pitahaya", "pitanga", "papita",
         "papitas", "arepitas", "lupita",
     }),
-    "roti": frozenset({"rotisserie", "rotisystems", "protien"}),
+    # not "rotisserie": USDA's rotisserie chicken and turkey rows are all
+    # seasoned or BBQ, with the seasoning unlisted, so for coeliac (a hard
+    # exclusion) they stay flagged as possible wheat (owner's decision,
+    # 2026-11-29), like fried chicken
+    "roti": frozenset({"rotisystems", "protien"}),
     "ramen": frozenset({"sacramento", "nutrament"}),
     "naan": frozenset({"canaan"}),
     "scone": frozenset({"cascone"}),

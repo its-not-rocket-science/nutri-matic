@@ -158,7 +158,6 @@ def test_naturally_gluten_free_staples_are_not_flagged(name):
     ("Pepperidge Farm, Goldfish, Baked Snack Crackers, Original", "fish"),
     ("Lambsquarters, raw", "meat"),
     ("Fish, milkfish, raw", "milk"),
-    ("Chicken, broiler, rotisserie, BBQ, breast, meat only", "wheat_gluten"),  # "roti"
     ("Beef, New Zealand, imported, sweetbread, raw", "wheat_gluten"),  # "bread"
     ("Breadfruit, raw", "wheat_gluten"),
     ("Seeds, pumpkin seeds (pepitas), raw", "wheat_gluten"),  # "pita"
@@ -194,6 +193,15 @@ def test_the_keyword_itself_still_matches(name, tag):
     "Chicken, broilers or fryers, wing, meat and skin, cooked, fried, flour",
 ])
 def test_fried_chicken_stays_flagged_for_gluten(name):
+    assert _name_matches_tag(name, "wheat_gluten")
+
+
+@pytest.mark.parametrize("name", [
+    "Chicken, broilers or fryers, rotisserie, original seasoning, breast, meat only, cooked",
+    "Chicken, broiler, rotisserie, BBQ, breast, meat only",
+    "Turkey, white, rotisserie, deli cut",
+])
+def test_rotisserie_stays_flagged_for_gluten(name):  # seasoning unlisted (owner's decision)
     assert _name_matches_tag(name, "wheat_gluten")
 
 
