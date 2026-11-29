@@ -32,7 +32,7 @@ for import-site convenience/backward compatibility.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from sqlalchemy import case
 from sqlalchemy.orm import Session
@@ -41,7 +41,7 @@ from ..dietary_tags import match_confidence as _data_type_confidence
 from ..models import Food
 from ..reference_patterns import AMINO_ACIDS
 from ..search import search_foods_by_name
-from .ingredient_aliases import ALIASES, REVIEWED_FALLBACKS, AliasTarget
+from .ingredient_aliases import ALIASES, REVIEWED_FALLBACKS, WHOLE_NAME_ONLY, AliasTarget
 from .linguistic_normalisation import normalise_ingredient_name
 
 __all__ = [
@@ -66,6 +66,7 @@ def _compile_lookup(table: dict[str, AliasTarget]) -> list[tuple[re.Pattern, str
     return [
         (re.compile(rf"(?:^|\s){re.escape(key)}(?:$|\s)"), key)
         for key in sorted(table, key=len, reverse=True)
+        if key not in WHOLE_NAME_ONLY
     ]
 
 
@@ -73,12 +74,25 @@ _ALIAS_PATTERNS = _compile_lookup(ALIASES)
 _FALLBACK_PATTERNS = _compile_lookup(REVIEWED_FALLBACKS)
 
 
+# Words that may surround a key without changing which food it is
+# ("large eggs", "freshly ground black pepper", "cauliflower florets").
+# Any other extra word ("fat free greek yogurt", "coconut milk") might, so
+# a pinned id is only used on an exact key match or with these words
+# around it; otherwise the entry's search phrase resolves it, as it did
+# before ids were pinned. A recurring qualified variant gets its own key.
+_SIZE_AND_FORM_WORDS = frozenset({"large", "medium", "small", "fresh", "freshly", "ground", "dried", "florets"})
+
+
 def _find_in_table(normalised: str, table: dict[str, AliasTarget], patterns: list[tuple[re.Pattern, str]]) -> AliasTarget | None:
     if normalised in table:
         return table[normalised]
     for pattern, key in patterns:
         if pattern.search(normalised):
-            return table[key]
+            target = table[key]
+            extra = set(pattern.sub(" ", normalised, count=1).split())
+            if (target.fdc_id is not None or target.food_id is not None) and not extra <= _SIZE_AND_FORM_WORDS:
+                return replace(target, fdc_id=None, food_id=None, expected_food_name=None)
+            return target
     return None
 
 

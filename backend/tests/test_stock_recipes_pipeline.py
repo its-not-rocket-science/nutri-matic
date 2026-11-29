@@ -460,10 +460,18 @@ def test_robustness_results_db_rejects_two_latest_rows_for_one_recipe(env):
     session.close()
 
 
-def test_cmd_validate_aliases_clean_registry_returns_zero(env):
+def test_cmd_validate_aliases_clean_registry_returns_zero(env, monkeypatch):
     """prompt section 4's standalone registry-validation command — clean
-    against the real alias tables and an empty database (nothing pinned
-    means nothing to check at the database level either)."""
+    against the real alias tables. The real ALIASES pin fdc_ids an empty
+    database can't hold, so the database-level check runs on the table
+    without its pins (tests/test_ingredient_alias_pins.py covers those)."""
+    from dataclasses import replace
+
+    from app.stock_recipes import food_matching
+    from app.stock_recipes.ingredient_aliases import ALIASES
+
+    monkeypatch.setattr(food_matching, "ALIASES", {
+        k: replace(t, fdc_id=None, food_id=None, expected_food_name=None) for k, t in ALIASES.items()})
     args = _args(env.cache_dir)
     assert pipeline.cmd_validate_aliases(args) == 0
 
