@@ -30,7 +30,10 @@ pipeline.py for how an unresolved-for-mass line is handled).
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
+
+from .ingredient_aliases import STATE_WORDS
 
 MASS_UNIT_GRAMS: dict[str, float] = {"g": 1.0, "kg": 1000.0, "oz": 28.3495, "lb": 453.592}
 VOLUME_UNIT_ML: dict[str, float] = {"ml": 1.0, "l": 1000.0, "tsp": 5.0, "tbsp": 15.0, "cup": 240.0}
@@ -108,6 +111,9 @@ INGREDIENT_UNIT_WEIGHTS: dict[tuple[str, str | None], float] = {
     ("falafel", None): 20.0,
     ("lettuce leaf", None): 10.0,
     ("chicken thigh", None): 120.0,
+    # a raw skinless fillet, a typical UK supermarket size (owner decision,
+    # 2026-11-29); "large" is not scaled, as for every entry here
+    ("chicken breast", None): 150.0,
     ("beef sirloin steak", None): 200.0,
     ("sirloin steak", None): 200.0,
     ("salmon fillet", None): 150.0,
@@ -133,6 +139,19 @@ INGREDIENT_UNIT_WEIGHTS: dict[tuple[str, str | None], float] = {
     ("garlic cloves", None): 5.0,
     ("stock pot", None): 24.0,  # concentrated jelly stock pot (e.g. Knorr), not a stock cube
 }
+
+# Weight of the cooked food per gram raw, for a count the recipe line says
+# is cooked ("2 chicken breasts, cooked and sliced"): the unit weights above
+# are raw. Grilled or roasted skinless chicken breast loses about a quarter
+# of its weight as water.
+COOKED_YIELD: dict[str, float] = {
+    "chicken breast": 0.73,
+}
+# The words food matching reads as the cooked state (STATE_WORDS), so a
+# count weighed as cooked always gets the cooked food row too; "2 chicken
+# breasts, grilled" stays raw weight on the raw row until matching knows
+# "grilled".
+_COOKED_WORDS = frozenset(dict(STATE_WORDS)["cooked_boiled"])
 
 # generic fallbacks when no ingredient-specific figure above applies —
 # broad category averages, always reported with confidence="estimated".
@@ -172,22 +191,26 @@ def _density_for(ingredient_name: str) -> tuple[float, bool]:
     return 1.0, False  # water's density — a labelled assumption, not a guess
 
 
-def _ingredient_unit_weight(ingredient_name: str, unit: str | None) -> float | None:
+def _ingredient_unit_weight(ingredient_name: str, unit: str | None) -> tuple[str, float] | None:
+    """(keyword, grams) for the longest matching keyword, or None."""
     name = ingredient_name.lower()
-    best: tuple[int, float] | None = None  # (keyword length, grams) — longest keyword wins
+    best: tuple[str, float] | None = None
     for (keyword, kw_unit), grams in INGREDIENT_UNIT_WEIGHTS.items():
         if kw_unit != unit or keyword not in name:
             continue
-        if best is None or len(keyword) > best[0]:
-            best = (len(keyword), grams)
-    return best[1] if best else None
+        if best is None or len(keyword) > len(best[0]):
+            best = (keyword, grams)
+    return best
 
 
-def convert(quantity: float, unit: str | None, ingredient_name: str) -> ConversionResult | None:
+def convert(
+    quantity: float, unit: str | None, ingredient_name: str, preparation: str | None = None,
+) -> ConversionResult | None:
     """Converts `quantity` `unit`s of `ingredient_name` to grams. Returns
     None if there's no honest way to do so (a bare count with no known
     ingredient-specific or generic unit-weight) — never a fabricated
-    figure."""
+    figure. `preparation` is the line's preparation note: a count it says
+    is cooked uses the cooked weight where COOKED_YIELD has one."""
     if unit in MASS_UNIT_GRAMS:
         return ConversionResult(quantity * MASS_UNIT_GRAMS[unit], "exact", None)
 
@@ -207,9 +230,19 @@ def convert(quantity: float, unit: str | None, ingredient_name: str) -> Conversi
 
     specific = _ingredient_unit_weight(ingredient_name, unit)
     if specific is not None:
+        keyword, each = specific
+        said = set(re.findall(r"[a-z]+", f"{ingredient_name} {preparation or ''}".lower()))
+        if keyword in COOKED_YIELD and said & _COOKED_WORDS:
+            raw_each = each
+            each = round(raw_each * COOKED_YIELD[keyword], 1)
+            return ConversionResult(
+                quantity * each, "measured",
+                {"unit_weight_g": each, "source": "ingredient_specific_table",
+                 "raw_unit_weight_g": raw_each, "cooked_yield": COOKED_YIELD[keyword]},
+            )
         return ConversionResult(
-            quantity * specific, "measured",
-            {"unit_weight_g": specific, "source": "ingredient_specific_table"},
+            quantity * each, "measured",
+            {"unit_weight_g": each, "source": "ingredient_specific_table"},
         )
 
     if unit is not None and unit in COUNT_UNIT_GRAMS_DEFAULT:

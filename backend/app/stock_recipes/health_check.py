@@ -164,7 +164,7 @@ def _resolve_ingredients(db: Session, ingredient_lines: list[str]) -> tuple[list
         grams = None
         match = match_ingredient(db, p.name, p.prep_note)
         if match.food is not None and quantity_stated:
-            conversion = convert(p.normalised_quantity, p.unit, p.name)
+            conversion = convert(p.normalised_quantity, p.unit, p.name, p.prep_note)
             if conversion is not None:
                 grams = conversion.grams
                 items.append(WeightedFood(match.food, grams))
