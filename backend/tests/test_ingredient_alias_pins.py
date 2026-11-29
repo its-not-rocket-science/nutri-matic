@@ -106,8 +106,9 @@ def test_other_extra_words_drop_the_pin_and_use_the_search_phrase(name):
 
 def test_bare_rice_is_uncooked_white_rice_and_matches_only_the_whole_name():
     assert _find_in_table("rice", ALIASES, _ALIAS_PATTERNS).fdc_id == 169756  # was "Rice bran, crude"
-    for name in ("rice vinegar", "rice noodles", "pudding rice"):
+    for name in ("rice vinegar", "pudding rice"):
         assert _find_in_table(name, ALIASES, _ALIAS_PATTERNS) is None
+    assert _find_in_table("rice noodles", ALIASES, _ALIAS_PATTERNS).fdc_id == 169742  # its own key
 
 
 @pytest.mark.parametrize("name, fdc_id", [
@@ -118,8 +119,23 @@ def test_pasta_and_lentils_keep_their_pin_with_size_and_form_words(name, fdc_id)
     assert _find_in_table(name, ALIASES, _ALIAS_PATTERNS).fdc_id == fdc_id
 
 
+@pytest.mark.parametrize("name, fdc_id", [
+    ("spinach", 168462), ("cabbage", 169975), ("bulgur wheat", 170688), ("quinoa", 168874),
+    ("rice noodles", 169742), ("chicken breast", 171077), ("potatoes", 170026),
+])
+def test_cooked_form_keys_default_to_raw_or_dry(name, fdc_id):
+    assert _find_in_table(name, ALIASES, _ALIAS_PATTERNS).fdc_id == fdc_id
+
+
+@pytest.mark.parametrize("name", ["baby spinach", "red cabbage", "savoy cabbage", "quinoa flakes", "fresh rice noodles"])
+def test_cooked_form_keys_do_not_take_names_with_other_words(name):
+    target = _find_in_table(name, ALIASES, _ALIAS_PATTERNS)
+    assert target is None or target.search_phrase not in {
+        "spinach raw", "cabbage raw", "quinoa uncooked", "rice noodles dry"}
+
+
 @pytest.mark.parametrize("name", [
-    "pasta sauce", "wholewheat pasta", "gluten free pasta", "tomato pasta bake",
+    "pasta sauce", "wholewheat pasta", "gluten free pasta", "tomato pasta bake", "fresh pasta", "fresh lentils",
     "lentils in water", "brown lentils",
 ])
 def test_pasta_and_lentils_do_not_take_names_with_other_words(name):
@@ -169,6 +185,15 @@ def test_state_pins_are_reviewed_anchors_and_include_the_default():
     ("lentils", "cooked and drained", "cooked_boiled"),  # cooked wins over drained
     ("dried egg noodles", None, None),  # no state variants
     ("onion", "chopped", None),
+    ("potatoes", "cooked and mashed", "cooked_boiled"),
+    ("potatoes", "peeled and diced", None),  # raw default
+    ("chicken breasts", "cooked and sliced", "cooked_boiled"),
+    ("spinach", "cooked and chopped", "cooked_boiled"),
+    ("cabbage", "cooked and chopped", "cooked_boiled"),
+    ("bulgur wheat", "cooked", "cooked_boiled"),
+    ("quinoa", "cooked", "cooked_boiled"),
+    ("rice noodles", "cooked", "cooked_boiled"),
+    ("cooked rice noodles", None, "cooked_boiled"),
 ])
 def test_preparation_state(name, note, state):
     from app.stock_recipes.food_matching import normalise_ingredient_name, preparation_state

@@ -4998,6 +4998,72 @@
 "fdc_id": 173647,
 "data_type": "sr_legacy_food",
 "name": "Beverages, water, tap, drinking"
+},
+{
+"id": 834,
+"fdc_id": 170287,
+"data_type": "sr_legacy_food",
+"name": "Bulgur, cooked"
+},
+{
+"id": 835,
+"fdc_id": 170688,
+"data_type": "sr_legacy_food",
+"name": "Bulgur, dry"
+},
+{
+"id": 836,
+"fdc_id": 169975,
+"data_type": "sr_legacy_food",
+"name": "Cabbage, raw"
+},
+{
+"id": 837,
+"fdc_id": 169976,
+"data_type": "sr_legacy_food",
+"name": "Cabbage, cooked, boiled, drained, without salt"
+},
+{
+"id": 838,
+"fdc_id": 171534,
+"data_type": "sr_legacy_food",
+"name": "Chicken, broiler or fryers, breast, skinless, boneless, meat only, cooked, grilled"
+},
+{
+"id": 839,
+"fdc_id": 170440,
+"data_type": "sr_legacy_food",
+"name": "Potatoes, boiled, cooked without skin, flesh, without salt"
+},
+{
+"id": 840,
+"fdc_id": 168874,
+"data_type": "sr_legacy_food",
+"name": "Quinoa, uncooked"
+},
+{
+"id": 841,
+"fdc_id": 168917,
+"data_type": "sr_legacy_food",
+"name": "Quinoa, cooked"
+},
+{
+"id": 842,
+"fdc_id": 169742,
+"data_type": "sr_legacy_food",
+"name": "Rice noodles, dry"
+},
+{
+"id": 843,
+"fdc_id": 168914,
+"data_type": "sr_legacy_food",
+"name": "Rice noodles, cooked"
+},
+{
+"id": 844,
+"fdc_id": 168463,
+"data_type": "sr_legacy_food",
+"name": "Spinach, cooked, boiled, drained, without salt"
 }
 ]
 }
