@@ -65,3 +65,27 @@ def test_the_recipe_line_reaches_the_conversion_with_its_note():
     parsed = parse_ingredient_line("2 chicken breasts, cooked and sliced")
     result = convert(parsed.normalised_quantity, parsed.unit, parsed.name, parsed.prep_note)
     assert result.grams == pytest.approx(219.0)
+
+
+@pytest.mark.parametrize("line, grams, food", [
+    ("2 aubergines, sliced", 500, "Eggplant, raw"),
+    ("10 fresh basil leaves", 5, "Basil, fresh"),
+    ("12 cannelloni tubes", 96, "Pasta, dry, enriched"),
+    ("6 lasagne sheets", 102, "Pasta, dry, enriched"),
+    ("2 kipper fillets", 200, "Fish, herring, Atlantic, kippered"),
+    ("2 lettuce leaves", 20, "Lettuce, green leaf, raw"),
+    ("2 wholemeal wraps", 110, "Tortillas, ready-to-bake or -fry, whole wheat"),
+    ("4 wholemeal buns", 240, "Rolls, hamburger or hot dog, whole wheat"),
+    ("6 sheets filo pastry", 240, "Phyllo dough"),
+])
+def test_counted_items_have_a_weight_and_a_reviewed_food(line, grams, food):
+    from app.stock_recipes.food_matching import _ALIAS_PATTERNS, _find_in_table, normalise_ingredient_name
+    from app.stock_recipes.ingredient_aliases import ALIASES
+
+    parsed = parse_ingredient_line(line)
+    assert convert(parsed.normalised_quantity, parsed.unit, parsed.name, parsed.prep_note).grams == pytest.approx(grams)
+    assert _find_in_table(normalise_ingredient_name(parsed.name), ALIASES, _ALIAS_PATTERNS).expected_food_name == food
+
+
+def test_bun_does_not_weigh_a_bunch():
+    assert convert(1, None, "bunch of coriander") is None

@@ -114,6 +114,18 @@ INGREDIENT_UNIT_WEIGHTS: dict[tuple[str, str | None], float] = {
     # a raw skinless fillet, a typical UK supermarket size (owner decision,
     # 2026-11-29); "large" is not scaled, as for every entry here
     ("chicken breast", None): 150.0,
+    # signed off 2026-11-29; per item as sold (raw, or dried for pasta)
+    ("aubergine", None): 250.0,
+    ("basil leaf", None): 0.5,
+    ("basil leaves", None): 0.5,
+    ("cannelloni", None): 8.0,
+    ("lasagne sheet", None): 17.0,
+    ("kipper", None): 100.0,
+    ("lettuce leaves", None): 10.0,
+    ("wrap", None): 55.0,  # as a tortilla
+    ("buns", None): 60.0,  # as a bread roll; not "bun", which "bunch" contains
+    ("wholemeal bun", None): 60.0,
+    ("filo pastry", None): 40.0,  # one sheet
     ("beef sirloin steak", None): 200.0,
     ("sirloin steak", None): 200.0,
     ("salmon fillet", None): 150.0,
