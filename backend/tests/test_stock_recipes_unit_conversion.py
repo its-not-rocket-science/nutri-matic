@@ -21,13 +21,31 @@ def test_a_raw_chicken_breast_weighs_150_g(name):
 @pytest.mark.parametrize("name, note", [
     ("chicken breasts", "cooked and sliced"),
     ("cooked chicken breasts", None),
-    ("chicken breasts", "grilled"),
+    ("chicken breasts", "boiled"),
 ])
 def test_a_cooked_chicken_breast_count_uses_the_cooked_yield(name, note):
     result = convert(2, None, name, note)
     assert result.grams == pytest.approx(219.0)  # 2 x 150 g x 0.73
     assert result.assumptions["raw_unit_weight_g"] == 150.0
     assert result.assumptions["cooked_yield"] == 0.73
+
+
+@pytest.mark.parametrize("name, note", [
+    ("chicken breasts", "cooked and sliced"),
+    ("cooked chicken breasts", None),
+    ("chicken breasts", "boiled"),
+    ("chicken breasts", "grilled"),
+    ("chicken breasts", "roasted"),
+    ("chicken breasts", "sliced into strips"),
+])
+def test_the_weight_and_the_matched_food_agree_on_cooked(name, note):
+    # A cooked weight only with the cooked food row, a raw weight only with
+    # the raw one: mixing them misstates the chicken's nutrients.
+    from app.stock_recipes.food_matching import normalise_ingredient_name, preparation_state
+
+    state, _ = preparation_state(normalise_ingredient_name(name), note)
+    weighed_cooked = "cooked_yield" in convert(2, None, name, note).assumptions
+    assert weighed_cooked == (state == "cooked_boiled")
 
 
 def test_a_preparation_note_without_cooking_keeps_the_raw_weight():

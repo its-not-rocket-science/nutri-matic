@@ -33,6 +33,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from .ingredient_aliases import STATE_WORDS
+
 MASS_UNIT_GRAMS: dict[str, float] = {"g": 1.0, "kg": 1000.0, "oz": 28.3495, "lb": 453.592}
 VOLUME_UNIT_ML: dict[str, float] = {"ml": 1.0, "l": 1000.0, "tsp": 5.0, "tbsp": 15.0, "cup": 240.0}
 
@@ -145,7 +147,11 @@ INGREDIENT_UNIT_WEIGHTS: dict[tuple[str, str | None], float] = {
 COOKED_YIELD: dict[str, float] = {
     "chicken breast": 0.73,
 }
-_COOKED_WORDS = frozenset({"cooked", "boiled", "grilled", "roasted", "poached", "baked", "fried"})
+# The words food matching reads as the cooked state (STATE_WORDS), so a
+# count weighed as cooked always gets the cooked food row too; "2 chicken
+# breasts, grilled" stays raw weight on the raw row until matching knows
+# "grilled".
+_COOKED_WORDS = frozenset(dict(STATE_WORDS)["cooked_boiled"])
 
 # generic fallbacks when no ingredient-specific figure above applies —
 # broad category averages, always reported with confidence="estimated".
