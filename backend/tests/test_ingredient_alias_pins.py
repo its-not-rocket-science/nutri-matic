@@ -136,10 +136,11 @@ def test_cooked_form_keys_do_not_take_names_with_other_words(name):
 
 @pytest.mark.parametrize("name", [
     "pasta sauce", "wholewheat pasta", "gluten free pasta", "tomato pasta bake", "fresh pasta", "fresh lentils",
-    "lentils in water", "brown lentils",
+    "lentils in water", "brown lentils", "fresh lasagne sheets", "fresh cannelloni tubes", "fresh cannelloni",
 ])
 def test_pasta_and_lentils_do_not_take_names_with_other_words(name):
     # Left to the canonical and fuzzy tiers, not plain dried pasta/lentils.
+    # Fresh lasagne sheets and cannelloni are fresh pasta, not the dried row.
     assert _find_in_table(name, ALIASES, _ALIAS_PATTERNS) is None
 
 
