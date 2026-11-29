@@ -76,6 +76,15 @@ TAGS: dict[str, dict] = {
     # flours, the safe direction.
     "wheat_gluten": {"label": "Wheat / gluten", "keywords": [
         "wheat", "gluten", "barley", "rye", "malt", "flour", "batter",
+        # Oats (owner's decision, 2026-11-29): ordinary oats are usually
+        # contaminated with wheat or barley, and in the UK may only be
+        # labelled gluten-free when specially produced. Most coeliacs
+        # tolerate certified gluten-free oats, but names rarely say so (and
+        # "gluten free oats" matches "gluten" anyway), so oats count, and
+        # so do the oat foods whose name doesn't say oat ("Cereals
+        # ready-to-eat, granola, homemade"). "flapjack" is an oat bar in
+        # the UK and a pancake in the US: wheat or oats, gluten either way.
+        "oat", "granola", "muesli", "flapjack", "porridge",
         "spelt", "durum", "semolina", "couscous", "bulgur", "farina", "farro", "einkorn", "kamut", "triticale",
         "seitan",
         "bread", "dough", "bagel", "croissant", "muffin", "crumpet", "scone", "brioche", "baguette", "ciabatta",
@@ -195,6 +204,16 @@ NOT_MATCHING: dict[str, frozenset[str]] = {
     "scone": frozenset({"cascone"}),
     "flour": frozenset({"flourish"}),
     "batter": frozenset({"battery", "anybattery"}),
+    "granola": frozenset({"ungranola"}),  # a grain-free brand
+    # oat groats, brands like "Grandy Oats" and "WOATS" still match
+    "oat": frozenset({
+        "coat", "coats", "coated", "coateed", "coatng", "coating", "coatings", "coatedseasoned", "uncoated",
+        "chocolatecoating", "petticoat", "barnicoat", "coates", "quetzalcoatl",
+        "goat", "goats", "gooats", "freshgoat", "simplygoat", "vingoat",
+        "float", "floats", "afloat", "boat", "boats", "boatin", "showboat", "steamboat", "airboat", "riverboat",
+        "bloater", "debloat", "throat",
+        "roatsed", "toatsed", "toatadas", "chocoate", "chocoloate",
+    }),
 }
 
 # (keyword, false word) -> text that, also present in the name, makes the

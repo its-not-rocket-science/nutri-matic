@@ -225,3 +225,28 @@ def test_hamburger_spellings_are_red_meat_but_not_pork(name):
     assert _name_matches_tag(name, "meat") and not _name_matches_tag(name, "pork")
     assert evaluate_food(name, "sr_legacy_food", "vegetarian", []).status == "excluded"
     assert evaluate_food(name, "branded_food", "vegan", []).status == "excluded"
+
+
+@pytest.mark.parametrize("name", [
+    "Oats, whole grain, rolled, old fashioned",
+    "Oats, whole grain, steel cut",
+    "Cereals, QUAKER, Quick Oats, Dry",
+    "Cereals, oats, regular and quick, not fortified, dry",
+    "Oat milk, unsweetened, plain, refrigerated",
+    "Cereals ready-to-eat, QUAKER, MOTHER'S Toasted Oat Bran cereal",
+    "Oatmeal, cooked with water",
+    "Cereals ready-to-eat, granola, homemade",
+    "Snacks, granola bars, hard, plain",
+])
+def test_oats_count_as_gluten(name):  # owner's decision: ordinary oats are usually contaminated
+    assert _name_matches_tag(name, "wheat_gluten")
+
+
+@pytest.mark.parametrize("name", [
+    "Snacks, popcorn, caramel-coated, without peanuts",
+    "Candies, confectioner's coating, yogurt",
+    "Cheese, goat, hard type",
+    "Ice cream soda float",
+])
+def test_oat_inside_coated_goat_float_is_not_oats(name):
+    assert not _name_matches_tag(name, "wheat_gluten")
