@@ -86,11 +86,12 @@ _FALLBACK_PATTERNS = _compile_lookup(REVIEWED_FALLBACKS)
 # before ids were pinned. A recurring qualified variant gets its own key.
 _SIZE_AND_FORM_WORDS = frozenset({"large", "medium", "small", "fresh", "freshly", "ground", "dried", "florets"})
 
-# Keys whose pin, with no state on the line, is the dried row (rice, pasta,
-# lentils, bulgur, quinoa, rice noodles).
+# Keys whose pin, with no state on the line, is a dried row (rice, pasta,
+# lentils, bulgur, quinoa, rice noodles), including variant keys such as
+# cannelloni or lasagne sheets that pin the dried-pasta row directly.
+_DRY_ROWS = frozenset(variants["dry"] for variants in STATE_PINS.values() if "dry" in variants)
 _DRY_BY_DEFAULT = frozenset(
-    key for key, variants in STATE_PINS.items()
-    if (ALIASES[key].fdc_id, ALIASES[key].expected_food_name) == variants.get("dry")
+    key for key, target in ALIASES.items() if (target.fdc_id, target.expected_food_name) in _DRY_ROWS
 )
 
 

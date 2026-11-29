@@ -635,6 +635,27 @@ ALIASES: dict[str, AliasTarget] = {
     "reduced fat cheddar": exact("cheese cheddar reduced fat"),
     "reduced fat cheddar cheese": exact("cheese cheddar reduced fat"),
     "pitta bread": exact("bread pita white", "Same product; \"pitta\" is the UK spelling of \"pita\"."),
+    # Counted items (signed off 2026-11-29). The fuzzy tier matched most of
+    # these to an unrelated branded row: cannelloni tubes to sour candy
+    # tubes, fresh basil to a basil sauce.
+    "aubergine": exact("eggplant raw", "Same food; \"aubergine\" is the UK name for eggplant."),
+    "aubergines": exact("eggplant raw", "Same food; \"aubergine\" is the UK name for eggplant."),
+    "fresh basil": exact("basil fresh"),
+    "basil leaves": exact("basil fresh", "Same food: fresh basil leaves."),
+    "cannelloni": exact("pasta dry enriched", "Same food: dried pasta tubes."),
+    "cannelloni tubes": exact("pasta dry enriched", "Same food: dried pasta tubes."),
+    "lasagne sheets": exact("pasta dry enriched", "Same food: dried pasta sheets."),
+    "kipper fillets": exact("herring atlantic kippered", "Same food: kippers are smoked herring."),
+    "kippers": exact("herring atlantic kippered", "Same food: kippers are smoked herring."),
+    "lettuce leaves": exact("lettuce green leaf raw", "Same food: leaves of a green leaf lettuce."),
+    "tortilla wrap": exact("tortillas flour shelf stable", "Same food: a flour tortilla wrap."),
+    "tortilla wraps": exact("tortillas flour shelf stable", "Same food: flour tortilla wraps."),
+    "wholemeal wrap": exact("tortillas whole wheat", "Same food; \"wholemeal\" is the UK word for whole wheat."),
+    "wholemeal wraps": exact("tortillas whole wheat", "Same food; \"wholemeal\" is the UK word for whole wheat."),
+    "wholemeal bun": exact("rolls hamburger hot dog whole wheat", "Same food: a wholemeal bread roll."),
+    "wholemeal buns": exact("rolls hamburger hot dog whole wheat", "Same food: wholemeal bread rolls."),
+    "filo pastry": exact("phyllo dough", "Same food; \"filo\" is the UK spelling of \"phyllo\"."),
+    "sheets filo pastry": exact("phyllo dough", "Same food; \"filo\" is the UK spelling of \"phyllo\"."),
     "pitta breads": exact("bread pita white", "Same product; \"pitta\" is the UK spelling of \"pita\"."),
     "wholemeal pitta": regional("bread pita whole wheat", "UK \"wholemeal\" is the US \"whole wheat\"."),
     "wholemeal pitta bread": regional("bread pita whole wheat", "UK \"wholemeal\" is the US \"whole wheat\"."),
@@ -818,6 +839,8 @@ CANONICAL_PINS: dict[str, tuple[int, str]] = {
     'pork chop': (167822, 'Pork, fresh, loin, blade (chops or roasts), bone-in, separable lean and fat, raw'),
     'pork chops': (167822, 'Pork, fresh, loin, blade (chops or roasts), bone-in, separable lean and fat, raw'),
     'romaine lettuce': (169247, 'Lettuce, cos or romaine, raw'),
+    'aubergine': (169228, 'Eggplant, raw'),
+    'aubergines': (169228, 'Eggplant, raw'),
     'black-eyed beans': (173760, 'Cowpeas, common (blackeyes, crowder, southern), mature seeds, canned, plain'),
     'black eyed beans': (173760, 'Cowpeas, common (blackeyes, crowder, southern), mature seeds, canned, plain'),
     'white wine': (174837, 'Alcoholic beverage, wine, table, white'),
@@ -863,6 +886,23 @@ VARIANT_PINS: dict[str, tuple[int, str]] = {
     "low-salt beef stock": (172883, "Soup, stock, beef, home-prepared"),
     "low-salt soy sauce": (172473, "Soy sauce made from soy and wheat (shoyu), low sodium"),
     "salt and freshly ground black pepper": (173468, "Salt, table"),
+    # counted items, signed off 2026-11-29
+    "fresh basil": (172232, "Basil, fresh"),
+    "basil leaves": (172232, "Basil, fresh"),
+    "cannelloni": (169736, "Pasta, dry, enriched"),
+    "cannelloni tubes": (169736, "Pasta, dry, enriched"),
+    "lasagne sheets": (169736, "Pasta, dry, enriched"),
+    "kipper fillets": (173668, "Fish, herring, Atlantic, kippered"),
+    "kippers": (173668, "Fish, herring, Atlantic, kippered"),
+    "lettuce leaves": (169249, "Lettuce, green leaf, raw"),
+    "tortilla wrap": (167535, "Tortillas, ready-to-bake or -fry, flour, shelf stable"),
+    "tortilla wraps": (167535, "Tortillas, ready-to-bake or -fry, flour, shelf stable"),
+    "wholemeal wrap": (174081, "Tortillas, ready-to-bake or -fry, whole wheat"),
+    "wholemeal wraps": (174081, "Tortillas, ready-to-bake or -fry, whole wheat"),
+    "wholemeal bun": (174090, "Rolls, hamburger or hot dog, whole wheat"),
+    "wholemeal buns": (174090, "Rolls, hamburger or hot dog, whole wheat"),
+    "filo pastry": (172791, "Phyllo dough"),
+    "sheets filo pastry": (172791, "Phyllo dough"),
 }
 
 # Keys that match only a whole ingredient name, never inside a longer one:
@@ -878,6 +918,9 @@ WHOLE_NAME_ONLY: frozenset[str] = frozenset({"rice", "potato", "potatoes"})
 # search phrase for plain dried pasta or lentils.
 SIZE_AND_FORM_ONLY: frozenset[str] = frozenset({
     "pasta", "lentils", "spinach", "cabbage", "bulgur wheat", "bulgur", "quinoa", "rice noodles",
+    "aubergine", "aubergines", "fresh basil", "basil leaves", "cannelloni", "cannelloni tubes",
+    "lasagne sheets", "kipper fillets", "kippers", "lettuce leaves", "tortilla wrap", "tortilla wraps",
+    "wholemeal wrap", "wholemeal wraps", "wholemeal bun", "wholemeal buns", "filo pastry", "sheets filo pastry",
 })
 
 # Ingredient names (as normalised for matching) that add no nutrients, so
