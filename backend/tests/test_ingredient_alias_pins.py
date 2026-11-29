@@ -104,10 +104,27 @@ def test_other_extra_words_drop_the_pin_and_use_the_search_phrase(name):
     assert target.search_phrase
 
 
-def test_bare_rice_is_cooked_white_rice_and_matches_only_the_whole_name():
+def test_bare_rice_is_uncooked_white_rice_and_matches_only_the_whole_name():
     assert _find_in_table("rice", ALIASES, _ALIAS_PATTERNS).fdc_id == 169756  # was "Rice bran, crude"
     for name in ("rice vinegar", "rice noodles", "pudding rice"):
         assert _find_in_table(name, ALIASES, _ALIAS_PATTERNS) is None
+
+
+@pytest.mark.parametrize("name, fdc_id", [
+    ("pasta", 169736), ("small pasta", 169736), ("dried pasta", 169736),
+    ("lentils", 172420), ("dried lentils", 172420),
+])
+def test_pasta_and_lentils_keep_their_pin_with_size_and_form_words(name, fdc_id):
+    assert _find_in_table(name, ALIASES, _ALIAS_PATTERNS).fdc_id == fdc_id
+
+
+@pytest.mark.parametrize("name", [
+    "pasta sauce", "wholewheat pasta", "gluten free pasta", "tomato pasta bake",
+    "lentils in water", "brown lentils",
+])
+def test_pasta_and_lentils_do_not_take_names_with_other_words(name):
+    # Left to the canonical and fuzzy tiers, not plain dried pasta/lentils.
+    assert _find_in_table(name, ALIASES, _ALIAS_PATTERNS) is None
 
 
 def test_bare_potato_is_a_raw_potato_and_matches_only_the_whole_name():

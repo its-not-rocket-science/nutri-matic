@@ -42,7 +42,8 @@ from ..models import Food
 from ..reference_patterns import AMINO_ACIDS
 from ..search import search_foods_by_name
 from .ingredient_aliases import (
-    ALIASES, NO_NUTRIENT_INGREDIENTS, REVIEWED_FALLBACKS, STATE_PINS, STATE_WORDS, WHOLE_NAME_ONLY, AliasTarget,
+    ALIASES, NO_NUTRIENT_INGREDIENTS, REVIEWED_FALLBACKS, SIZE_AND_FORM_ONLY, STATE_PINS, STATE_WORDS, WHOLE_NAME_ONLY,
+    AliasTarget,
 )
 from .linguistic_normalisation import normalise_ingredient_name
 
@@ -93,6 +94,8 @@ def _find_in_table(normalised: str, table: dict[str, AliasTarget], patterns: lis
         if pattern.search(normalised):
             target = table[key]
             extra = set(pattern.sub(" ", normalised, count=1).split())
+            if key in SIZE_AND_FORM_ONLY and not extra <= _SIZE_AND_FORM_WORDS:
+                continue
             if (target.fdc_id is not None or target.food_id is not None) and not extra <= _SIZE_AND_FORM_WORDS:
                 return replace(target, fdc_id=None, food_id=None, expected_food_name=None)
             return target

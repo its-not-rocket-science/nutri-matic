@@ -855,6 +855,14 @@ VARIANT_PINS: dict[str, tuple[int, str]] = {
 # "potato(es)" must not take "sweet potato" or "potato flour".
 WHOLE_NAME_ONLY: frozenset[str] = frozenset({"rice", "potato", "potatoes"})
 
+# Keys that match inside a longer name only when the other words are size
+# or form words ("small pasta", "dried lentils"). Any other word may name a
+# different food ("pasta sauce", "wholewheat pasta", "gluten-free pasta",
+# "lentil and bacon soup"), so the name goes on to the canonical and fuzzy
+# tiers, as it did before these keys existed, instead of taking the alias's
+# search phrase for plain dried pasta or lentils.
+SIZE_AND_FORM_ONLY: frozenset[str] = frozenset({"pasta", "lentils"})
+
 # Ingredient names (as normalised for matching) that add no nutrients, so
 # there is nothing to match: the catalogue has no plain water row (ingest
 # skips foods without protein), and searching for one found "Watermelon,
