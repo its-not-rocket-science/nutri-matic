@@ -98,13 +98,113 @@ TAGS: dict[str, dict] = {
     "sesame": {"label": "Sesame", "keywords": ["sesame", "tahini"]},
     "meat": {
         "label": "Red meat",
-        "keywords": ["beef", "pork", "lamb", "veal", "bacon", "ham", "sausage", "venison", "goat"],
+        # "hamburg" (covering "hamburger(s)") and "hamberger" are listed
+        # themselves: "ham" inside them is a false match for pork
+        # (NOT_MATCHING below), but a hamburger or Hamburg steak is still
+        # red meat
+        "keywords": ["beef", "pork", "lamb", "veal", "bacon", "ham", "hamburg", "hamberger", "sausage", "venison", "goat"],
     },
     "poultry": {"label": "Poultry", "keywords": ["chicken", "turkey", "duck", "goose", "poultry"]},
     "pork": {"label": "Pork", "keywords": ["pork", "bacon", "ham", "prosciutto", "lard", "pepperoni"]},
     "alcohol": {"label": "Alcohol", "keywords": ["beer", "wine", "liquor", "rum", "vodka", "whiskey", "whisky"]},
     "gelatin": {"label": "Gelatin", "keywords": ["gelatin", "gelatine"]},
     "honey": {"label": "Honey", "keywords": ["honey"]},
+}
+
+# Whole words in which a keyword appears but means something else: "rye"
+# in "fryers" (USDA's "Chicken, broilers or fryers"), "rum" in
+# "drumstick", "egg" in "veggie" and "eggplant", "ham" in "graham". A
+# keyword hit is ignored only when the whole word containing it (a run of
+# letters) is listed here for that keyword; anywhere else it still
+# matches, so "Veggie egg roll" still contains egg and "Ham, sliced"
+# still contains ham. Built from every distinct word in the catalogue
+# that contains a keyword (2026-11-29), listing only words that plainly
+# don't contain the tagged ingredient. Ambiguous ones are deliberately
+# left matching: a false "contains" is the safe failure here, a false
+# "doesn't contain" is not. So brand names, "buckwheat" (buckwheat
+# products often contain wheat), plant milks ("almondmilk") and
+# "glutenfree" all still match.
+NOT_MATCHING: dict[str, frozenset[str]] = {
+    "egg": frozenset({
+        "veggie", "veggies", "veggi", "vegge", "veggio", "veggiez", "veggic", "veggieburger", "veggieburgers",
+        "veggiburger", "veggimeals", "veggimornin", "veggiccine", "veggieland", "veggietales", "veryveggie",
+        "goveggies", "beanveggiechili", "veggiemilk",
+        "eggplant", "eggplants",
+        "reggiano", "reggianno", "reggano", "reggio", "pareggio", "seggiano", "taleggio", "reggie", "reggae",
+    }),
+    "rye": frozenset({"fryers", "fryer", "koryeo"}),  # but see STILL_MATCHING_WHEN
+    "malt": frozenset({"schmaltz", "guatemalteca", "guatemalteco", "amaltheia"}),
+    "rum": frozenset({
+        "crumb", "crumbs", "crumbed", "crumble", "crumbles", "crumbled", "crumbling", "crumbly", "crumbler",
+        "crumblers", "crums", "breadcrumb", "breadcrumbs", "breadcrums", "breadcrumps", "crumpets",
+        "drum", "drums", "drumstick", "drumsticks", "drummettes", "drummette", "drumettes", "drummies",
+        "drummets", "durum", "rump", "scrumptious", "spectrum", "serum", "instruments", "trump", "trumps",
+        "trumpet", "trumpets", "rumble", "grumpy",
+    }),
+    "wine": frozenset({"swine", "brandywine", "browine", "browines", "winesburg"}),
+    "liquor": frozenset({"liquorice"}),
+    "beer": frozenset({
+        "strawbeery", "strawbeerry", "bluebeery", "blubeerry", "raspbeery", "raspbeeries",
+    }),
+    "ham": frozenset({
+        "graham", "grahams", "grahamz", "grahamfuls", "grahamless", "cinnagraham",
+        "hamburger", "hamburgers", "hamburg", "hamberger",
+        "champagne", "champignon", "champignons", "champion", "chamomile", "shamrock", "bechamel",
+        "muhammara", "muhamarra", "whatchamacallit",
+        "hampton", "northampton", "southampton", "hampshire", "champlain", "chatham", "durham", "durhams",
+        "birmingham", "gotham", "brigham", "pelham", "burnham", "oldham", "fordham", "abraham",
+        "bahama", "bahamas", "northamerica",
+    }),
+    "lard": frozenset({"collard", "collards", "mallard", "ballard", "ballards", "willard", "pollard", "poulard", "sellards"}),
+    "lamb": frozenset({
+        "lambsquarters", "lambertz", "lamberton", "lamberti", "lambweston", "lambic", "flambee", "charalambides",
+    }),
+    "veal": frozenset({"reveal"}),
+    "goose": frozenset({"gooseberry", "gooseberries"}),
+    "honey": frozenset({
+        "honeydew", "honeycrisp", "honeysuckle", "honeywell", "mahoney", "mahoneys", "shoneys", "phoney",
+        "honeycutt",
+    }),
+    "cod": frozenset({
+        "code", "codes", "codon", "codito", "coditos", "codos", "chocodile", "chocodate", "chocodates",
+        "chocodream", "chocodamia", "crocodile", "crocodiles", "picode", "tacodeli", "muscoda",
+    }),
+    "tuna": frozenset({"fortuna", "furtuna", "betunados", "aceitunas"}),
+    "fish": frozenset({"goldfish", "fisher"}),
+    "salmon": frozenset({"salmonberries"}),
+    "crab": frozenset({"scrabble", "crabapple", "crabapples", "crabtree", "craberries"}),
+    "scallop": frozenset({"scalloped", "escalloped"}),
+    "mussel": frozenset({"musselman"}),
+    "milk": frozenset({"milkfish"}),
+    "cheese": frozenset({"headcheese"}),
+    "pecan": frozenset({"pecanwood"}),
+    # wheat/gluten food words (spanakopita, yakisoba, crabcakes and the like
+    # really are wheat and still match)
+    "bread": frozenset({"sweetbread", "sweetbreads", "breadfruit", "breadnut", "unbreaded"}),
+    "pita": frozenset({
+        "pepita", "pepitas", "capital", "capitan", "hospitality", "pitaya", "pitahaya", "pitanga", "papita",
+        "papitas", "arepitas", "lupita",
+    }),
+    # not "rotisserie": USDA's rotisserie chicken and turkey rows are all
+    # seasoned or BBQ, with the seasoning unlisted, so for coeliac (a hard
+    # exclusion) they stay flagged as possible wheat (owner's decision,
+    # 2026-11-29), like fried chicken
+    "roti": frozenset({"rotisystems", "protien"}),
+    "ramen": frozenset({"sacramento", "nutrament"}),
+    "naan": frozenset({"canaan"}),
+    "scone": frozenset({"cascone"}),
+    "flour": frozenset({"flourish"}),
+    "batter": frozenset({"battery", "anybattery"}),
+}
+
+# (keyword, false word) -> text that, also present in the name, makes the
+# hit count after all. USDA's "Chicken, broilers or fryers, ..., meat
+# only, cooked, fried" rows are fried chicken with the coating removed;
+# for coeliac (a hard exclusion) they stay flagged, as they always were
+# (owner's decision, 2026-11-29).
+STILL_MATCHING_WHEN: dict[tuple[str, str], str] = {
+    ("rye", "fryers"): "fried",
+    ("rye", "fryer"): "fried",
 }
 
 # Allergy/intolerance tags offered in the profile UI — a subset of TAGS
@@ -200,12 +300,36 @@ def match_confidence(data_type: str | None) -> Confidence:
     return "high" if data_type in ("foundation_food", "sr_legacy_food") else "low"
 
 
+def _keyword_in(name_lower: str, kw: str) -> bool:
+    """Substring match, except inside a whole word NOT_MATCHING lists for
+    this keyword."""
+    false_words = NOT_MATCHING.get(kw)
+    if not false_words:
+        return kw in name_lower
+    start = name_lower.find(kw)
+    while start != -1:
+        left = start
+        while left > 0 and name_lower[left - 1].isalpha():
+            left -= 1
+        right = start + len(kw)
+        while right < len(name_lower) and name_lower[right].isalpha():
+            right += 1
+        word = name_lower[left:right]
+        if word not in false_words:
+            return True
+        context = STILL_MATCHING_WHEN.get((kw, word))
+        if context is not None and context in name_lower:
+            return True
+        start = name_lower.find(kw, start + 1)
+    return False
+
+
 def _name_matches_tag(name: str, tag_key: str) -> bool:
     tag = TAGS.get(tag_key)
     if tag is None:
         return False
     name_lower = name.lower()
-    return any(kw in name_lower for kw in tag["keywords"])
+    return any(_keyword_in(name_lower, kw) for kw in tag["keywords"])
 
 
 def evaluate_food(
