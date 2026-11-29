@@ -61,7 +61,7 @@ from sqlalchemy.orm import Session
 
 from .. import models
 from ..aggregation import WeightedFood, aggregate_amino_acids, aggregate_nutrients
-from .food_matching import CoverageResult, compute_coverage, match_ingredient
+from .food_matching import CoverageResult, adds_no_nutrients, compute_coverage, match_ingredient
 from .ingredient_parser import parse_ingredient_lines
 from .manifest import load_manifest
 from .robustness import ROBUSTNESS_MODEL_VERSION
@@ -158,6 +158,8 @@ def _resolve_ingredients(db: Session, ingredient_lines: list[str]) -> tuple[list
     items: list[WeightedFood] = []
     resolutions: list[tuple[bool, float | None]] = []
     for p in parsed:
+        if adds_no_nutrients(p.name):
+            continue  # water/ice: nothing to match, not a coverage gap
         quantity_stated = p.normalised_quantity is not None
         grams = None
         match = match_ingredient(db, p.name)
