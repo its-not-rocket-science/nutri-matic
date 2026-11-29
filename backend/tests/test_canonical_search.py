@@ -292,6 +292,10 @@ MULTI_STATE_FIRST = {
     "pasta": "dry", "spaghetti": "dry", "penne": "dry", "fusilli": "dry",
     "oats": "dry",
     "peas": "frozen",
+    # cooked forms signed off 2026-11-29: the raw or dry row stays first
+    "potatoes": "raw", "potato": "raw", "chicken breast": "raw", "chicken breasts": "raw",
+    "spinach": "raw", "cabbage": "raw",
+    "bulgur": "dry", "bulgur wheat": "dry", "quinoa": "dry", "rice noodles": "dry",
 }
 
 

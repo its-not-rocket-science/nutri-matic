@@ -200,6 +200,10 @@ chicken_breast,chicken_breast.raw,raw,"Chicken breast, skinless","Chicken breast
 chicken_breast,chicken_breast.raw,raw,"Chicken breast, skinless","Chicken breast, skinless, boneless",171077,"Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw",chicken breasts,*,exact,,,Paul,2026-11-28,
 chicken_breast,chicken_breast.raw,raw,"Chicken breast, skinless","Chicken breast, skinless, boneless",171077,"Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw",chicken breast fillet,en-GB,exact,,,Paul,2026-11-28,
 chicken_breast,chicken_breast.raw,raw,"Chicken breast, skinless","Chicken breast, skinless, boneless",171077,"Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw",chicken breast fillets,en-GB,exact,,,Paul,2026-11-28,
+chicken_breast,chicken_breast.cooked_boiled,cooked_boiled,"Chicken breast, skinless, grilled","Chicken breast, skinless, boneless, grilled",171534,"Chicken, broiler or fryers, breast, skinless, boneless, meat only, cooked, grilled",chicken breast,*,exact,,,Paul,2026-11-29,"Grilled (owner decision): the usual cooked chicken for salads; same skinless boneless series as chicken_breast.raw. food_preparation classifies the grilled row as cooked_boiled."
+chicken_breast,chicken_breast.cooked_boiled,cooked_boiled,"Chicken breast, skinless, grilled","Chicken breast, skinless, boneless, grilled",171534,"Chicken, broiler or fryers, breast, skinless, boneless, meat only, cooked, grilled",chicken breasts,*,exact,,,Paul,2026-11-29,
+chicken_breast,chicken_breast.cooked_boiled,cooked_boiled,"Chicken breast, skinless, grilled","Chicken breast, skinless, boneless, grilled",171534,"Chicken, broiler or fryers, breast, skinless, boneless, meat only, cooked, grilled",cooked chicken breast,*,exact,,,Paul,2026-11-29,
+chicken_breast,chicken_breast.cooked_boiled,cooked_boiled,"Chicken breast, skinless, grilled","Chicken breast, skinless, boneless, grilled",171534,"Chicken, broiler or fryers, breast, skinless, boneless, meat only, cooked, grilled",grilled chicken breast,*,exact,,,Paul,2026-11-29,
 chicken_thigh,chicken_thigh.raw,raw,"Chicken thigh, meat only","Chicken thigh, meat only",173627,"Chicken, broilers or fryers, dark meat, thigh, meat only, raw",chicken thigh,*,exact,,,Paul,2026-11-28,"ingredient_aliases.py resolves this to 'Chicken, skin (drumsticks and thighs), raw' by search: skin only."
 chicken_thigh,chicken_thigh.raw,raw,"Chicken thigh, meat only","Chicken thigh, meat only",173627,"Chicken, broilers or fryers, dark meat, thigh, meat only, raw",chicken thighs,*,exact,,,Paul,2026-11-28,
 yoghurt_greek,yoghurt_greek.unspecified,unspecified,"Greek yoghurt, plain, whole milk","Greek yogurt, plain, whole milk",171304,"Yogurt, Greek, plain, whole milk",greek yoghurt,*,exact,,,Paul,2026-11-28,The fat content of UK Greek yoghurt varies by brand.
@@ -229,6 +233,10 @@ lemon,lemon.raw,raw,Lemon,Lemon,167746,"Lemons, raw, without peel",lemons,*,exac
 potatoes,potatoes.raw,raw,Potatoes,Potatoes,170026,"Potatoes, flesh and skin, raw",potato,*,exact,,,Paul,2026-11-28,Flesh and skin.
 potatoes,potatoes.raw,raw,Potatoes,Potatoes,170026,"Potatoes, flesh and skin, raw",potatoes,*,exact,,,Paul,2026-11-28,
 potatoes,potatoes.raw,raw,Potatoes,Potatoes,170026,"Potatoes, flesh and skin, raw",baking potatoes,en-GB,exact,,,Paul,2026-11-28,
+potatoes,potatoes.cooked_boiled,cooked_boiled,"Potatoes, boiled, peeled","Potatoes, boiled, peeled",170440,"Potatoes, boiled, cooked without skin, flesh, without salt",potatoes,*,exact,,,Paul,2026-11-29,"Peeled, boiled without salt (owner decision): UK mash, hash and frittata. Sibling of potatoes.raw; bare 'potatoes' stays raw."
+potatoes,potatoes.cooked_boiled,cooked_boiled,"Potatoes, boiled, peeled","Potatoes, boiled, peeled",170440,"Potatoes, boiled, cooked without skin, flesh, without salt",potato,*,exact,,,Paul,2026-11-29,
+potatoes,potatoes.cooked_boiled,cooked_boiled,"Potatoes, boiled, peeled","Potatoes, boiled, peeled",170440,"Potatoes, boiled, cooked without skin, flesh, without salt",boiled potatoes,*,exact,,,Paul,2026-11-29,
+potatoes,potatoes.cooked_boiled,cooked_boiled,"Potatoes, boiled, peeled","Potatoes, boiled, peeled",170440,"Potatoes, boiled, cooked without skin, flesh, without salt",cooked potatoes,*,exact,,,Paul,2026-11-29,
 pepper_sweet_red,pepper_sweet_red.raw,raw,Red pepper,Red bell pepper,170108,"Peppers, sweet, red, raw",red pepper,en-GB,regional_equivalent,,,Paul,2026-11-28,Bare 'pepper' lists black pepper and red pepper (ambiguous).
 pepper_sweet_red,pepper_sweet_red.raw,raw,Red pepper,Red bell pepper,170108,"Peppers, sweet, red, raw",red peppers,en-GB,regional_equivalent,,,Paul,2026-11-28,
 pepper_sweet_red,pepper_sweet_red.raw,raw,Red pepper,Red bell pepper,170108,"Peppers, sweet, red, raw",red bell pepper,*,exact,,,Paul,2026-11-28,
@@ -327,6 +335,8 @@ broccoli,broccoli.raw,raw,Broccoli,Broccoli,170379,"Broccoli, raw",broccoli,*,ex
 carrots,carrots.raw,raw,Carrots,Carrots,170393,"Carrots, raw",carrot,*,exact,,,Paul,2026-11-28,
 carrots,carrots.raw,raw,Carrots,Carrots,170393,"Carrots, raw",carrots,*,exact,,,Paul,2026-11-28,
 spinach,spinach.raw,raw,Spinach,Spinach,168462,"Spinach, raw",spinach,*,exact,,,Paul,2026-11-28,
+spinach,spinach.cooked_boiled,cooked_boiled,"Spinach, boiled","Spinach, boiled",168463,"Spinach, cooked, boiled, drained, without salt",spinach,*,exact,,,Paul,2026-11-29,Boiled and drained without salt. Sibling of spinach.raw; bare 'spinach' stays raw.
+spinach,spinach.cooked_boiled,cooked_boiled,"Spinach, boiled","Spinach, boiled",168463,"Spinach, cooked, boiled, drained, without salt",cooked spinach,*,exact,,,Paul,2026-11-29,
 mushrooms,mushrooms.raw,raw,"Mushrooms, white","Mushrooms, white",169251,"Mushrooms, white, raw",mushroom,*,exact,,,Paul,2026-11-28,
 mushrooms,mushrooms.raw,raw,"Mushrooms, white","Mushrooms, white",169251,"Mushrooms, white, raw",mushrooms,*,exact,,,Paul,2026-11-28,
 cucumber,cucumber.raw,raw,Cucumber,Cucumber,168409,"Cucumber, with peel, raw",cucumber,*,exact,,,Paul,2026-11-28,With peel.
@@ -388,3 +398,21 @@ lard,lard.unspecified,unspecified,Lard,Lard,171401,Lard,lard,*,exact,,,Paul,2026
 beef_dripping,beef_dripping.unspecified,unspecified,Beef dripping,Beef tallow,171400,"Fat, beef tallow",beef dripping,en-GB,close_analogue,US beef tallow,,Paul,2026-11-28,
 beef_dripping,beef_dripping.unspecified,unspecified,Beef dripping,Beef tallow,171400,"Fat, beef tallow",dripping,en-GB,close_analogue,US beef tallow,,Paul,2026-11-28,
 beef_dripping,beef_dripping.unspecified,unspecified,Beef dripping,Beef tallow,171400,"Fat, beef tallow",beef tallow,*,exact,,,Paul,2026-11-28,
+cabbage,cabbage.raw,raw,Cabbage,Cabbage,169975,"Cabbage, raw",cabbage,*,exact,,,Paul,2026-11-29,Common green or white cabbage. Red and savoy have their own SR rows and are not aliased here.
+cabbage,cabbage.raw,raw,Cabbage,Cabbage,169975,"Cabbage, raw",white cabbage,en-GB,exact,,,Paul,2026-11-29,
+cabbage,cabbage.raw,raw,Cabbage,Cabbage,169975,"Cabbage, raw",green cabbage,*,exact,,,Paul,2026-11-29,
+cabbage,cabbage.cooked_boiled,cooked_boiled,"Cabbage, boiled","Cabbage, boiled",169976,"Cabbage, cooked, boiled, drained, without salt",cabbage,*,exact,,,Paul,2026-11-29,Boiled and drained without salt.
+cabbage,cabbage.cooked_boiled,cooked_boiled,"Cabbage, boiled","Cabbage, boiled",169976,"Cabbage, cooked, boiled, drained, without salt",cooked cabbage,*,exact,,,Paul,2026-11-29,
+bulgur,bulgur.dry,dry,"Bulgur wheat, dried","Bulgur, dry",170688,"Bulgur, dry",bulgur wheat,en-GB,exact,,,Paul,2026-11-29,"UK default is dry, as for rice and pasta. SR row; the Foundation ""Bulgur, dry, raw"" (2710820) is not used, as for lentils."
+bulgur,bulgur.dry,dry,"Bulgur wheat, dried","Bulgur, dry",170688,"Bulgur, dry",bulgur,*,exact,,,Paul,2026-11-29,
+bulgur,bulgur.cooked_boiled,cooked_boiled,"Bulgur wheat, cooked","Bulgur, cooked",170287,"Bulgur, cooked",bulgur wheat,en-GB,exact,,,Paul,2026-11-29,
+bulgur,bulgur.cooked_boiled,cooked_boiled,"Bulgur wheat, cooked","Bulgur, cooked",170287,"Bulgur, cooked",bulgur,*,exact,,,Paul,2026-11-29,
+bulgur,bulgur.cooked_boiled,cooked_boiled,"Bulgur wheat, cooked","Bulgur, cooked",170287,"Bulgur, cooked",cooked bulgur,*,exact,,,Paul,2026-11-29,
+quinoa,quinoa.dry,dry,"Quinoa, dried","Quinoa, uncooked",168874,"Quinoa, uncooked",quinoa,*,exact,,,Paul,2026-11-29,"UK default is dry, as for rice and pasta."
+quinoa,quinoa.dry,dry,"Quinoa, dried","Quinoa, uncooked",168874,"Quinoa, uncooked",uncooked quinoa,*,exact,,,Paul,2026-11-29,
+quinoa,quinoa.cooked_boiled,cooked_boiled,"Quinoa, cooked","Quinoa, cooked",168917,"Quinoa, cooked",quinoa,*,exact,,,Paul,2026-11-29,
+quinoa,quinoa.cooked_boiled,cooked_boiled,"Quinoa, cooked","Quinoa, cooked",168917,"Quinoa, cooked",cooked quinoa,*,exact,,,Paul,2026-11-29,
+rice_noodles,rice_noodles.dry,dry,"Rice noodles, dried","Rice noodles, dry",169742,"Rice noodles, dry",rice noodles,*,exact,,,Paul,2026-11-29,"UK default is dry, as for pasta."
+rice_noodles,rice_noodles.dry,dry,"Rice noodles, dried","Rice noodles, dry",169742,"Rice noodles, dry",dried rice noodles,*,exact,,,Paul,2026-11-29,
+rice_noodles,rice_noodles.cooked_boiled,cooked_boiled,"Rice noodles, cooked","Rice noodles, cooked",168914,"Rice noodles, cooked",rice noodles,*,exact,,,Paul,2026-11-29,
+rice_noodles,rice_noodles.cooked_boiled,cooked_boiled,"Rice noodles, cooked","Rice noodles, cooked",168914,"Rice noodles, cooked",cooked rice noodles,*,exact,,,Paul,2026-11-29,

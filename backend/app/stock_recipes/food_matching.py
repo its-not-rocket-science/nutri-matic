@@ -86,6 +86,13 @@ _FALLBACK_PATTERNS = _compile_lookup(REVIEWED_FALLBACKS)
 # before ids were pinned. A recurring qualified variant gets its own key.
 _SIZE_AND_FORM_WORDS = frozenset({"large", "medium", "small", "fresh", "freshly", "ground", "dried", "florets"})
 
+# Keys whose pin, with no state on the line, is the dried row (rice, pasta,
+# lentils, bulgur, quinoa, rice noodles).
+_DRY_BY_DEFAULT = frozenset(
+    key for key, variants in STATE_PINS.items()
+    if (ALIASES[key].fdc_id, ALIASES[key].expected_food_name) == variants.get("dry")
+)
+
 
 def _find_in_table(normalised: str, table: dict[str, AliasTarget], patterns: list[tuple[re.Pattern, str]]) -> AliasTarget | None:
     if normalised in table:
@@ -96,6 +103,8 @@ def _find_in_table(normalised: str, table: dict[str, AliasTarget], patterns: lis
             extra = set(pattern.sub(" ", normalised, count=1).split())
             if key in SIZE_AND_FORM_ONLY and not extra <= _SIZE_AND_FORM_WORDS:
                 continue
+            if key in _DRY_BY_DEFAULT and extra & {"fresh", "freshly"}:
+                continue  # fresh pasta or noodles are not the dried row
             if (target.fdc_id is not None or target.food_id is not None) and not extra <= _SIZE_AND_FORM_WORDS:
                 return replace(target, fdc_id=None, food_id=None, expected_food_name=None)
             return target

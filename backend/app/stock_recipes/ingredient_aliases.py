@@ -384,6 +384,15 @@ ALIASES: dict[str, AliasTarget] = {
     # Bare "potato" resolved to "Potato flour" through the name-prefix tier.
     "potato": exact("potatoes flesh and skin raw", "Same food: a raw potato, flesh and skin."),
     "potatoes": exact("potatoes flesh and skin raw", "Same food: raw potatoes, flesh and skin."),
+    # Raw or dry by default; the cooked row when the line says cooked
+    # (STATE_PINS). Before these keys, the name-prefix and fuzzy tiers gave
+    # raw spinach and cabbage and a branded bulgur for "..., cooked" lines.
+    "spinach": exact("spinach raw", "Same food: spinach (the boiled row when the recipe says cooked)."),
+    "cabbage": exact("cabbage raw", "Same food: common cabbage (the boiled row when the recipe says cooked)."),
+    "bulgur wheat": exact("bulgur dry", "Same food: dried bulgur wheat (the cooked row when the recipe says cooked)."),
+    "bulgur": exact("bulgur dry", "Same food: dried bulgur wheat (the cooked row when the recipe says cooked)."),
+    "quinoa": exact("quinoa uncooked", "Same food: uncooked quinoa (the cooked row when the recipe says cooked)."),
+    "rice noodles": exact("rice noodles dry", "Same food: dried rice noodles (the cooked row when the recipe says cooked)."),
     "brown rice": exact("rice brown long grain raw"),
     "white rice": exact("rice white long grain regular raw"),
     "basmati rice": analogue(
@@ -715,6 +724,12 @@ CANONICAL_PINS: dict[str, tuple[int, str]] = {
     'turkey mince': (171505, 'Turkey, Ground, raw'),
     'chicken breast': (171077, 'Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw'),
     'chicken breasts': (171077, 'Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw'),
+    'spinach': (168462, 'Spinach, raw'),
+    'cabbage': (169975, 'Cabbage, raw'),
+    'bulgur wheat': (170688, 'Bulgur, dry'),
+    'bulgur': (170688, 'Bulgur, dry'),
+    'quinoa': (168874, 'Quinoa, uncooked'),
+    'rice noodles': (169742, 'Rice noodles, dry'),
     'chicken thighs': (173627, 'Chicken, broilers or fryers, dark meat, thigh, meat only, raw'),
     'chicken thigh': (173627, 'Chicken, broilers or fryers, dark meat, thigh, meat only, raw'),
     'kidney beans': (174285, 'Beans, kidney, red, mature seeds, canned, drained solids'),
@@ -861,7 +876,9 @@ WHOLE_NAME_ONLY: frozenset[str] = frozenset({"rice", "potato", "potatoes"})
 # "lentil and bacon soup"), so the name goes on to the canonical and fuzzy
 # tiers, as it did before these keys existed, instead of taking the alias's
 # search phrase for plain dried pasta or lentils.
-SIZE_AND_FORM_ONLY: frozenset[str] = frozenset({"pasta", "lentils"})
+SIZE_AND_FORM_ONLY: frozenset[str] = frozenset({
+    "pasta", "lentils", "spinach", "cabbage", "bulgur wheat", "bulgur", "quinoa", "rice noodles",
+})
 
 # Ingredient names (as normalised for matching) that add no nutrients, so
 # there is nothing to match: the catalogue has no plain water row (ingest
@@ -904,6 +921,18 @@ STATE_PINS: dict[str, dict[str, tuple[int, str]]] = {
         "dry": (175186, 'Beans, black turtle, mature seeds, raw'),
         "canned_with_liquid": (175188, 'Beans, black turtle, mature seeds, canned'),
     },
+    # Cooked anchors signed off 2026-11-29: peeled boiled potatoes, grilled
+    # chicken breast. A "raw" word on the line leaves the raw default.
+    "potato": {"raw": (170026, 'Potatoes, flesh and skin, raw'), "cooked_boiled": (170440, 'Potatoes, boiled, cooked without skin, flesh, without salt')},
+    "potatoes": {"raw": (170026, 'Potatoes, flesh and skin, raw'), "cooked_boiled": (170440, 'Potatoes, boiled, cooked without skin, flesh, without salt')},
+    "chicken breast": {"raw": (171077, 'Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw'), "cooked_boiled": (171534, 'Chicken, broiler or fryers, breast, skinless, boneless, meat only, cooked, grilled')},
+    "chicken breasts": {"raw": (171077, 'Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw'), "cooked_boiled": (171534, 'Chicken, broiler or fryers, breast, skinless, boneless, meat only, cooked, grilled')},
+    "spinach": {"raw": (168462, 'Spinach, raw'), "cooked_boiled": (168463, 'Spinach, cooked, boiled, drained, without salt')},
+    "cabbage": {"raw": (169975, 'Cabbage, raw'), "cooked_boiled": (169976, 'Cabbage, cooked, boiled, drained, without salt')},
+    "bulgur wheat": {"dry": (170688, 'Bulgur, dry'), "cooked_boiled": (170287, 'Bulgur, cooked')},
+    "bulgur": {"dry": (170688, 'Bulgur, dry'), "cooked_boiled": (170287, 'Bulgur, cooked')},
+    "quinoa": {"dry": (168874, 'Quinoa, uncooked'), "cooked_boiled": (168917, 'Quinoa, cooked')},
+    "rice noodles": {"dry": (169742, 'Rice noodles, dry'), "cooked_boiled": (168914, 'Rice noodles, cooked')},
 }
 
 # Words on a recipe line that name a preparation state, in precedence
