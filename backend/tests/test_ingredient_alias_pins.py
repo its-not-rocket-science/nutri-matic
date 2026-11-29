@@ -107,3 +107,20 @@ def test_bare_rice_is_cooked_white_rice_and_matches_only_the_whole_name():
     assert _find_in_table("rice", ALIASES, _ALIAS_PATTERNS).fdc_id == 169757  # was "Rice bran, crude"
     for name in ("rice vinegar", "rice noodles", "pudding rice"):
         assert _find_in_table(name, ALIASES, _ALIAS_PATTERNS) is None
+
+
+def test_bare_potato_is_a_raw_potato_and_matches_only_the_whole_name():
+    for name in ("potato", "potatoes"):
+        assert _find_in_table(name, ALIASES, _ALIAS_PATTERNS).fdc_id == 170026  # was "Potato flour"
+    for name in ("sweet potato", "potato flour", "new potatoes"):
+        assert _find_in_table(name, ALIASES, _ALIAS_PATTERNS) is None
+
+
+@pytest.mark.parametrize("name, expected", [
+    ("water", True), ("Boiling water", True), ("ice cubes", True),
+    ("watercress", False), ("coconut water", False), ("watermelon", False),
+])
+def test_water_adds_no_nutrients(name, expected):
+    from app.stock_recipes.food_matching import adds_no_nutrients
+
+    assert adds_no_nutrients(name) is expected

@@ -32,7 +32,7 @@ from ..auth import hash_password
 from ..database import SessionLocal
 from . import dedup
 from .collections_config import COLLECTIONS
-from .food_matching import MatchResult, compute_coverage, match_ingredient, validate_reviewed_mappings
+from .food_matching import MatchResult, adds_no_nutrients, compute_coverage, match_ingredient, validate_reviewed_mappings
 from .ingredient_parser import PARSER_VERSION, ParsedIngredient, parse_ingredient_lines
 from .manifest import ManifestEntry, load_manifest, load_manual_recipes
 from .robustness import (
@@ -305,7 +305,11 @@ def _match_candidate(db: Session, cand: dict, min_coverage: float) -> None:
 
     for parsed in parsed_ingredients:
         quantity_stated = parsed.normalised_quantity is not None
-        match: MatchResult = match_ingredient(db, parsed.name)
+        no_nutrients = adds_no_nutrients(parsed.name)
+        match: MatchResult = (
+            MatchResult(food=None, method="no_nutrients", confidence=None) if no_nutrients
+            else match_ingredient(db, parsed.name)
+        )
         row: dict[str, Any] = {
             "raw_text": parsed.raw_text,
             "name": parsed.name,
@@ -338,7 +342,7 @@ def _match_candidate(db: Session, cand: dict, min_coverage: float) -> None:
                 row["conversion_assumptions"] = conversion.assumptions
 
         row["resolved"] = match.food is not None and grams is not None
-        if quantity_stated:
+        if quantity_stated and not no_nutrients:
             if not row["resolved"]:
                 unresolved_lines.append(parsed.raw_text)
             resolutions.append((row["resolved"], grams))

@@ -358,3 +358,20 @@ def test_validate_reviewed_mappings_silent_when_id_and_name_match(db, monkeypatc
     monkeypatch.setitem(REVIEWED_FALLBACKS, "qorvantrix stable ingredient", target)
 
     assert validate_reviewed_mappings(db) == []
+
+
+def test_water_lines_are_kept_but_do_not_count_as_unresolved(db):
+    from dataclasses import asdict
+
+    from app.stock_recipes import pipeline
+    from app.stock_recipes.ingredient_parser import parse_ingredient_lines
+
+    cand = {
+        "parsed_ingredients": [asdict(p) for p in parse_ingredient_lines(["300 g onions", "1 litre water"])],
+        "servings": 2,
+    }
+    pipeline._match_candidate(db, cand, pipeline.DEFAULT_MINIMUM_MATCH_COVERAGE)
+    water = next(r for r in cand["matches"] if r["name"] == "water")
+    assert water["method"] == "no_nutrients" and water["food_id"] is None
+    assert cand["unresolved_ingredients"] == []
+    assert cand["match_coverage_lines"] == 1.0

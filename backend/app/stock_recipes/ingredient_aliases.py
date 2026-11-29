@@ -378,6 +378,9 @@ ALIASES: dict[str, AliasTarget] = {
     # tier. 55 of the 57 stock-recipe lines say "N g rice, cooked", and the
     # preparation word is stripped before matching, so the cooked row.
     "rice": exact("rice white long grain regular cooked", "Same food: white long-grain rice, cooked."),
+    # Bare "potato" resolved to "Potato flour" through the name-prefix tier.
+    "potato": exact("potatoes flesh and skin raw", "Same food: a raw potato, flesh and skin."),
+    "potatoes": exact("potatoes flesh and skin raw", "Same food: raw potatoes, flesh and skin."),
     "brown rice": exact("rice brown cooked"),
     "white rice": exact("rice white cooked"),
     "basmati rice": analogue(
@@ -667,6 +670,8 @@ ALIASES: dict[str, AliasTarget] = {
 # the protein-free staples, say). tests/test_ingredient_alias_pins.py
 # keeps this table in step with the CSV.
 CANONICAL_PINS: dict[str, tuple[int, str]] = {
+    'potato': (170026, 'Potatoes, flesh and skin, raw'),
+    'potatoes': (170026, 'Potatoes, flesh and skin, raw'),
     'rice': (169757, 'Rice, white, long-grain, regular, unenriched, cooked without salt'),
     'onion': (170000, 'Onions, raw'),
     'onions': (170000, 'Onions, raw'),
@@ -841,8 +846,19 @@ VARIANT_PINS: dict[str, tuple[int, str]] = {
 }
 
 # Keys that match only a whole ingredient name, never inside a longer one:
-# "rice" must not take "rice vinegar", "rice noodles" or "pudding rice".
-WHOLE_NAME_ONLY: frozenset[str] = frozenset({"rice"})
+# "rice" must not take "rice vinegar", "rice noodles" or "pudding rice";
+# "potato(es)" must not take "sweet potato" or "potato flour".
+WHOLE_NAME_ONLY: frozenset[str] = frozenset({"rice", "potato", "potatoes"})
+
+# Ingredient names (as normalised for matching) that add no nutrients, so
+# there is nothing to match: the catalogue has no plain water row (ingest
+# skips foods without protein), and searching for one found "Watermelon,
+# raw" and an instant oatmeal "prepared with water". The pipeline keeps
+# these lines in its matches but leaves them out of coverage and the
+# unresolved list, like a quantity-less "salt, to taste".
+NO_NUTRIENT_INGREDIENTS: frozenset[str] = frozenset({
+    "water", "boiling water", "cold water", "warm water", "hot water", "tap water", "ice", "ice cubes",
+})
 
 _PINS = {**CANONICAL_PINS, **VARIANT_PINS}
 ALIASES = {
