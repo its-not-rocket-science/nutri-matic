@@ -544,7 +544,9 @@ literally what got simulated.
 The overall rating is **not a naive mean** of the per-metric ratings — it's
 biased toward the weakest calculated metric, so one fragile,
 single-ingredient-dependent nutrient can't be smoothed away by several
-stable ones (see `robustness._overall`).
+stable ones (see `robustness._overall`). It is the average of the weakest
+metric's rating and the mean rating, rounded to the nearest whole number.
+An exact half rounds down (3.5 gives 3), so a tie takes the lower rating.
 
 ## Running the importer
 

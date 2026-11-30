@@ -25,6 +25,7 @@ docstring), so a metric that would require one simply isn't attempted.
 
 from __future__ import annotations
 
+import math
 import random
 import statistics
 from dataclasses import dataclass, field
@@ -42,7 +43,8 @@ from ..models import Food, FoodNutrient
 from ..protein_absorption import compute_absorbed_protein_with_coverage
 from ..reference_patterns import DEFAULT_PATTERN
 
-ROBUSTNESS_MODEL_VERSION = "1.0.0"
+# 1.1.0: an overall score of exactly .5 rounds down (_round_half_down).
+ROBUSTNESS_MODEL_VERSION = "1.1.0"
 DEFAULT_SIMULATION_COUNT = 200
 DEFAULT_RANDOM_SEED = 42
 
@@ -384,6 +386,14 @@ def run_robustness(
     )
 
 
+def _round_half_down(value: float) -> int:
+    """Nearest whole rating, with an exact half going down (3.5 -> 3). The
+    overall rating leans toward the weakest metric, so a tie between two
+    ratings takes the lower one. Python's round() sends halves to the even
+    number instead (2.5 -> 2 but 3.5 -> 4), which isn't consistent."""
+    return math.ceil(round(value, 9) - 0.5)
+
+
 def _overall(metrics: dict[str, MetricResult]) -> tuple[int | None, str]:
     """Not a naive mean (prompt section 9): weighted toward the weakest
     calculated metric among the "important" subset, so one fragile/
@@ -400,7 +410,7 @@ def _overall(metrics: dict[str, MetricResult]) -> tuple[int | None, str]:
     values = [r for _, r in ratings]
     worst_key, worst_rating = min(ratings, key=lambda r: r[1])
     mean_rating = statistics.fmean(values)
-    overall = max(1, min(5, round((worst_rating + mean_rating) / 2)))
+    overall = max(1, min(5, _round_half_down((worst_rating + mean_rating) / 2)))
 
     if overall >= 4:
         explanation = "Overall robustness is high — this recipe's key nutritional conclusions are stable across plausible ingredient variation."
