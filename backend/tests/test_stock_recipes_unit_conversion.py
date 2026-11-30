@@ -22,6 +22,9 @@ def test_a_raw_chicken_breast_weighs_150_g(name):
     ("chicken breasts", "cooked and sliced"),
     ("cooked chicken breasts", None),
     ("chicken breasts", "boiled"),
+    ("chicken breasts", "grilled"),
+    ("chicken breasts", "roasted"),
+    ("grilled chicken breasts", None),
 ])
 def test_a_cooked_chicken_breast_count_uses_the_cooked_yield(name, note):
     result = convert(2, None, name, note)
@@ -36,6 +39,8 @@ def test_a_cooked_chicken_breast_count_uses_the_cooked_yield(name, note):
     ("chicken breasts", "boiled"),
     ("chicken breasts", "grilled"),
     ("chicken breasts", "roasted"),
+    ("grilled chicken breasts", None),
+    ("chicken breasts", "raw"),
     ("chicken breasts", "sliced into strips"),
 ])
 def test_the_weight_and_the_matched_food_agree_on_cooked(name, note):
@@ -43,7 +48,7 @@ def test_the_weight_and_the_matched_food_agree_on_cooked(name, note):
     # the raw one: mixing them misstates the chicken's nutrients.
     from app.stock_recipes.food_matching import normalise_ingredient_name, preparation_state
 
-    state, _ = preparation_state(normalise_ingredient_name(name), note)
+    state, _ = preparation_state(normalise_ingredient_name(name), note, name)
     weighed_cooked = "cooked_yield" in convert(2, None, name, note).assumptions
     assert weighed_cooked == (state == "cooked_boiled")
 

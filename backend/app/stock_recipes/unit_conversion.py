@@ -33,7 +33,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from .ingredient_aliases import STATE_WORDS
+from .ingredient_aliases import STATE_WORDS, state_words
 
 MASS_UNIT_GRAMS: dict[str, float] = {"g": 1.0, "kg": 1000.0, "oz": 28.3495, "lb": 453.592}
 VOLUME_UNIT_ML: dict[str, float] = {"ml": 1.0, "l": 1000.0, "tsp": 5.0, "tbsp": 15.0, "cup": 240.0}
@@ -189,11 +189,13 @@ INGREDIENT_UNIT_WEIGHTS: dict[tuple[str, str | None], float] = {
 COOKED_YIELD: dict[str, float] = {
     "chicken breast": 0.73,
 }
-# The words food matching reads as the cooked state (STATE_WORDS), so a
-# count weighed as cooked always gets the cooked food row too; "2 chicken
-# breasts, grilled" stays raw weight on the raw row until matching knows
-# "grilled".
-_COOKED_WORDS = frozenset(dict(STATE_WORDS)["cooked_boiled"])
+# The words food matching reads as the cooked state for that food
+# (STATE_WORDS plus its STATE_EXTRA_WORDS), so a count weighed as cooked
+# always gets the cooked food row too: "2 chicken breasts, grilled" is both.
+
+
+def _cooked_words(keyword: str) -> frozenset[str]:
+    return frozenset(dict(state_words(keyword))["cooked_boiled"])
 
 # Drained weight per gram of tin, for a tin line the recipe drains ("400 g
 # tin kidney beans, drained"). These foods match a drained-solids row, so
@@ -334,7 +336,7 @@ def convert(
     if specific is not None:
         keyword, each = specific
         said = set(re.findall(r"[a-z]+", f"{ingredient_name} {preparation or ''}".lower()))
-        if keyword in COOKED_YIELD and said & _COOKED_WORDS:
+        if keyword in COOKED_YIELD and said & _cooked_words(keyword):
             raw_each = each
             each = round(raw_each * COOKED_YIELD[keyword], 1)
             return ConversionResult(
