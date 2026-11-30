@@ -305,3 +305,23 @@ def test_overall_rating_is_not_a_naive_mean(db):
     # the weakest-link-biased overall should be at or below the naive mean,
     # never above it
     assert result.overall_rating <= naive_mean
+
+
+@pytest.mark.parametrize("value, rating", [
+    (3.5, 3), (2.5, 2), (4.5, 4), (1.5, 1),  # an exact half goes down, whatever its parity
+    (3.36, 3), (3.57, 4), (3.6, 4), (4.0, 4), (5.0, 5),
+])
+def test_the_overall_score_rounds_an_exact_half_down(value, rating):
+    from app.stock_recipes.robustness import _round_half_down
+
+    assert _round_half_down(value) == rating
+
+
+def test_a_tie_between_two_overall_ratings_takes_the_lower_one():
+    from app.stock_recipes.robustness import MetricResult, _overall
+
+    # chicken tikka masala after #143: worst 3, mean 4.0 -> 3.5
+    ratings = {"protein": 4, "absorbed_protein_diaas": 3, "absorbed_protein_pdcaas": 3,
+               "iron": 5, "calcium": 5, "fibre": 5, "sodium": 3}
+    metrics = {k: MetricResult(baseline=1.0, display_rating=r, explanation="") for k, r in ratings.items()}
+    assert _overall(metrics)[0] == 3
