@@ -87,6 +87,18 @@ units, unicode/ASCII fractions, multipack notation ("2 x 400g tins"),
 dual metric/imperial annotations, and common idioms ("juice of 1 lemon",
 "a pinch of salt").
 
+Each cached candidate records the `PARSER_VERSION` that parsed it, and
+`match` re-parses any candidate whose cached version differs. That way a
+parser fix also reaches candidates parsed before it. Bump `PARSER_VERSION`
+whenever a line can parse differently.
+
+Besides `parsed` candidates, `match` therefore also takes `matched`,
+`needs_review` and `imported` candidates with a stale parse. It also takes
+candidates that `match` itself rejected ("no ingredient could be matched
+to any food"). A review rejection stays rejected. These candidates then go
+through `analyse` and `review-export` like any other. An imported recipe's
+database rows change only on an approved `import-approved`.
+
 `stock_recipes/unit_conversion.py` converts a parsed quantity to grams —
 exact for mass units, a density-table estimate for volume units (tsp/
 tbsp/cup), and an ingredient-specific or generic unit-weight estimate for
