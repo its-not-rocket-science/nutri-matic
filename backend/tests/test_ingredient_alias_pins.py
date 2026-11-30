@@ -216,6 +216,11 @@ def test_preparation_state(name, note, state):
     assert preparation_state(normalise_ingredient_name(name), note, name)[0] == state
 
 
-@pytest.mark.parametrize("name", ["frozen sweetcorn", "baby sweetcorn", "fresh pineapple chunks"])
-def test_the_tinned_sweetcorn_and_pineapple_keys_take_only_tins(name):
-    assert _find_in_table(normalise_ingredient_name(name), ALIASES, _ALIAS_PATTERNS) is None
+@pytest.mark.parametrize("name", [
+    "frozen sweetcorn", "baby sweetcorn", "fresh pineapple chunks",
+    # "fresh" is a form word, but not for a key whose default is a tin
+    "fresh sweetcorn", "fresh sweet corn", "fresh chickpeas", "fresh butter beans", "fresh chopped tomatoes",
+])
+def test_the_tinned_keys_do_not_take_fresh_or_other_forms(name):
+    target = _find_in_table(normalise_ingredient_name(name), ALIASES, _ALIAS_PATTERNS)
+    assert target is None or "canned" not in (target.expected_food_name or "")
