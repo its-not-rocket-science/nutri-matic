@@ -195,6 +195,42 @@ COOKED_YIELD: dict[str, float] = {
 # "grilled".
 _COOKED_WORDS = frozenset(dict(STATE_WORDS)["cooked_boiled"])
 
+# Drained weight per gram of tin, for a tin line the recipe drains ("400 g
+# tin kidney beans, drained"). These foods match a drained-solids row, so
+# the weight must be the drained contents, not the tin. Fractions are the
+# drained weights UK tins declare on the label (signed off 2026-11-30).
+# Only a whole number of a standard tin size counts as a tin weight; any
+# other stated weight ("100 g tin chickpeas, drained") is taken as the
+# drained amount already. Beans with no SR drained row (black, cannellini,
+# butter, black-eyed, mixed) match a solids-and-liquids row, so their full
+# tin weight is already the right one and they aren't listed.
+DRAINED_YIELD: dict[str, tuple[float, tuple[float, ...]]] = {
+    "kidney beans": (0.6, (400.0,)),  # 400 g tin, 240 g drained
+    "chickpeas": (0.6, (400.0,)),  # 400 g tin, 240 g drained
+    "tuna": (0.7, (160.0, 145.0)),  # 160 g tin, 112 g drained
+    "pineapple": (0.6, (432.0, 400.0, 227.0)),  # 432 g tin, 260 g drained
+}
+_TIN_WORDS = frozenset({"tin", "tins", "tinned", "can", "cans", "canned"})
+_DRAINED_WORDS = frozenset({"drained", "drain"})
+_MAX_TINS = 6
+
+
+def _drained_tin(grams: float, ingredient_name: str, preparation: str | None) -> tuple[float, float] | None:
+    """(tin_weight_g, drained_fraction) when the line weighs drained tins."""
+    name_words = set(re.findall(r"[a-z]+", ingredient_name.lower()))
+    said = name_words | set(re.findall(r"[a-z]+", (preparation or "").lower()))
+    if not name_words & _TIN_WORDS or not said & _DRAINED_WORDS:
+        return None
+    name = ingredient_name.lower()
+    for keyword, (fraction, sizes) in DRAINED_YIELD.items():
+        if keyword not in name:
+            continue
+        for size in sizes:
+            tins = grams / size
+            if 1 <= tins <= _MAX_TINS and abs(tins - round(tins)) < 1e-9:
+                return size, fraction
+    return None
+
 # generic fallbacks when no ingredient-specific figure above applies —
 # broad category averages, always reported with confidence="estimated".
 COUNT_UNIT_GRAMS_DEFAULT: dict[str, float] = {
@@ -261,9 +297,19 @@ def convert(
     None if there's no honest way to do so (a bare count with no known
     ingredient-specific or generic unit-weight) — never a fabricated
     figure. `preparation` is the line's preparation note: a count it says
-    is cooked uses the cooked weight where COOKED_YIELD has one."""
+    is cooked uses the cooked weight where COOKED_YIELD has one, and a
+    drained tin uses its drained weight where DRAINED_YIELD has one."""
     if unit in MASS_UNIT_GRAMS:
-        return ConversionResult(quantity * MASS_UNIT_GRAMS[unit], "exact", None)
+        grams = quantity * MASS_UNIT_GRAMS[unit]
+        drained = _drained_tin(grams, ingredient_name, preparation)
+        if drained is not None:
+            tin_g, fraction = drained
+            return ConversionResult(
+                round(grams * fraction, 1), "measured",
+                {"tin_weight_g": tin_g, "tins": round(grams / tin_g), "drained_fraction": fraction,
+                 "source": "drained_tin_table"},
+            )
+        return ConversionResult(grams, "exact", None)
 
     if unit in VOLUME_UNIT_ML:
         ml = quantity * VOLUME_UNIT_ML[unit]

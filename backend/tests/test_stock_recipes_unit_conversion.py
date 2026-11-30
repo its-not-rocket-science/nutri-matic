@@ -126,3 +126,53 @@ def test_the_longest_density_keyword_wins(name, density):
 @pytest.mark.parametrize("name", ["boiling water", "buttermilk"])
 def test_a_density_keyword_cannot_run_into_following_letters(name):
     assert convert(100, "ml", name).assumptions["source"] == "water_density_fallback"
+
+
+@pytest.mark.parametrize("line, grams", [
+    ("400 g tin kidney beans, drained", 240.0),
+    ("2 x 400 g tins kidney beans, drained and rinsed", 480.0),
+    ("1  400g tin kidney beans (approx. 240g, drained and rinsed)", 240.0),
+    ("400 g tin chickpeas, drained", 240.0),
+    ("160 g tin tuna, drained", 112.0),
+    ("2 x 160 g tins tuna, drained", 224.0),
+    ("400 g tin pineapple chunks, drained", 240.0),
+])
+def test_a_drained_tin_is_weighed_drained(line, grams):
+    parsed = parse_ingredient_line(line)
+    result = convert(parsed.normalised_quantity, parsed.unit, parsed.name, parsed.prep_note)
+    assert result.grams == pytest.approx(grams)
+    assert result.assumptions["source"] == "drained_tin_table"
+
+
+@pytest.mark.parametrize("line", [
+    "100 g tin chickpeas, drained and mashed",  # not a tin size: already the drained amount
+    "240 g chickpeas, drained",  # no tin
+    "400 g tin chopped tomatoes",  # not drained
+    "400 g tin black beans, drained",  # matches a solids-and-liquids row at full tin weight
+])
+def test_other_weighed_lines_stay_exact(line):
+    parsed = parse_ingredient_line(line)
+    result = convert(parsed.normalised_quantity, parsed.unit, parsed.name, parsed.prep_note)
+    assert result.grams == parsed.normalised_quantity and result.confidence == "exact"
+
+
+@pytest.mark.parametrize("line, food", [
+    ("160 g tin tuna, drained", "Fish, tuna, light, canned in water, drained solids (Includes foods for USDA's Food Distribution Program)"),
+    ("400 g tin pineapple chunks, drained", "Pineapple, canned, juice pack, drained"),
+    ("400 g tin kidney beans, drained", "Beans, kidney, red, mature seeds, canned, drained solids"),
+    ("400 g tin chickpeas, drained", "Chickpeas (garbanzo beans, bengal gram), mature seeds, canned, drained solids"),
+])
+def test_a_drained_tin_matches_a_drained_row(line, food):
+    from app.stock_recipes.food_matching import _ALIAS_PATTERNS, _find_in_table, normalise_ingredient_name
+    from app.stock_recipes.ingredient_aliases import ALIASES
+
+    parsed = parse_ingredient_line(line)
+    assert _find_in_table(normalise_ingredient_name(parsed.name), ALIASES, _ALIAS_PATTERNS).expected_food_name == food
+
+
+@pytest.mark.parametrize("name", ["tuna steaks", "fresh tuna", "fresh pineapple chunks"])
+def test_the_tinned_keys_take_only_the_whole_name(name):
+    from app.stock_recipes.food_matching import _ALIAS_PATTERNS, _find_in_table, normalise_ingredient_name
+    from app.stock_recipes.ingredient_aliases import ALIASES
+
+    assert _find_in_table(normalise_ingredient_name(name), ALIASES, _ALIAS_PATTERNS) is None
