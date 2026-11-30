@@ -656,6 +656,11 @@ ALIASES: dict[str, AliasTarget] = {
     "wholemeal buns": exact("rolls hamburger hot dog whole wheat", "Same food: wholemeal bread rolls."),
     "filo pastry": exact("phyllo dough", "Same food; \"filo\" is the UK spelling of \"phyllo\"."),
     "sheets filo pastry": exact("phyllo dough", "Same food; \"filo\" is the UK spelling of \"phyllo\"."),
+    # "tin"/"tins" are stripped by normalise_ingredient_name, so "160 g tin
+    # tuna, drained" arrives here as "tuna".
+    "tuna": exact("tuna light canned water drained solids", "Same food: tinned tuna, drained (UK tins are mostly in brine or spring water)."),
+    "tinned tuna": exact("tuna light canned water drained solids", "Same food: tinned tuna, drained (UK tins are mostly in brine or spring water)."),
+    "pineapple chunks": exact("pineapple canned juice pack drained", "Same food: tinned pineapple chunks, drained."),
     "pitta breads": exact("bread pita white", "Same product; \"pitta\" is the UK spelling of \"pita\"."),
     "wholemeal pitta": regional("bread pita whole wheat", "UK \"wholemeal\" is the US \"whole wheat\"."),
     "wholemeal pitta bread": regional("bread pita whole wheat", "UK \"wholemeal\" is the US \"whole wheat\"."),
@@ -852,6 +857,7 @@ CANONICAL_PINS: dict[str, tuple[int, str]] = {
     "chicken stock cubes": (171562, "Soup, chicken broth or bouillon, dry"),
     "beef stock cubes": (171560, "Soup, beef broth or bouillon, powder, dry"),
     "pitta bread": (174915, "Bread, pita, white, enriched"),
+    "tinned tuna": (173709, "Fish, tuna, light, canned in water, drained solids (Includes foods for USDA's Food Distribution Program)"),
 }
 
 # Maintainer-reviewed pins for aliases that are not canonical aliases: the
@@ -903,12 +909,19 @@ VARIANT_PINS: dict[str, tuple[int, str]] = {
     "wholemeal buns": (174090, "Rolls, hamburger or hot dog, whole wheat"),
     "filo pastry": (172791, "Phyllo dough"),
     "sheets filo pastry": (172791, "Phyllo dough"),
+    # drained tins, weighed at their drained weight (unit_conversion.DRAINED_YIELD)
+    "tuna": (173709, "Fish, tuna, light, canned in water, drained solids (Includes foods for USDA's Food Distribution Program)"),
+    "pineapple chunks": (167767, "Pineapple, canned, juice pack, drained"),
 }
 
 # Keys that match only a whole ingredient name, never inside a longer one:
 # "rice" must not take "rice vinegar", "rice noodles" or "pudding rice";
 # "potato(es)" must not take "sweet potato" or "potato flour".
-WHOLE_NAME_ONLY: frozenset[str] = frozenset({"rice", "potato", "potatoes"})
+# "tuna" and "pineapple chunks" are the tinned, drained rows, so "tuna
+# steaks" or "fresh pineapple chunks" must not take them.
+WHOLE_NAME_ONLY: frozenset[str] = frozenset({
+    "rice", "potato", "potatoes", "tuna", "tinned tuna", "pineapple chunks",
+})
 
 # Keys that match inside a longer name only when the other words are size
 # or form words ("small pasta", "dried lentils"). Any other word may name a
