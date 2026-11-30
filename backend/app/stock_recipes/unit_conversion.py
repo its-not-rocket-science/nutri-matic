@@ -189,11 +189,16 @@ INGREDIENT_UNIT_WEIGHTS: dict[tuple[str, str | None], float] = {
 COOKED_YIELD: dict[str, float] = {
     "chicken breast": 0.73,
 }
-# The words food matching reads as the cooked state (STATE_WORDS), so a
-# count weighed as cooked always gets the cooked food row too; "2 chicken
-# breasts, grilled" stays raw weight on the raw row until matching knows
-# "grilled".
-_COOKED_WORDS = frozenset(dict(STATE_WORDS)["cooked_boiled"])
+# A count is weighed cooked exactly when food matching picks the cooked row
+# (food_matching.preparation_state), so the weight and the food always
+# agree: "2 large chicken breasts, grilled" is both, "2 chicken breasts" neither.
+
+
+def _matched_cooked(ingredient_name: str, preparation: str | None) -> bool:
+    from .food_matching import normalise_ingredient_name, preparation_state
+
+    state, _ = preparation_state(normalise_ingredient_name(ingredient_name), preparation, ingredient_name)
+    return state == "cooked_boiled"
 
 # Drained weight per gram of tin, for a tin line the recipe drains ("400 g
 # tin kidney beans, drained"). These foods match a drained-solids row, so
@@ -333,8 +338,7 @@ def convert(
     specific = _ingredient_unit_weight(ingredient_name, unit)
     if specific is not None:
         keyword, each = specific
-        said = set(re.findall(r"[a-z]+", f"{ingredient_name} {preparation or ''}".lower()))
-        if keyword in COOKED_YIELD and said & _COOKED_WORDS:
+        if keyword in COOKED_YIELD and _matched_cooked(ingredient_name, preparation):
             raw_each = each
             each = round(raw_each * COOKED_YIELD[keyword], 1)
             return ConversionResult(

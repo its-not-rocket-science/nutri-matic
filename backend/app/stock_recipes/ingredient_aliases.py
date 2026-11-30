@@ -1025,6 +1025,21 @@ STATE_WORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("dry", ("uncooked", "dry", "dried", "raw")),
 )
 
+# State words that hold only for some foods, on top of STATE_WORDS. Chicken
+# breast's cooked anchor is grilled, so "grilled" or "roasted" picks it
+# (signed off 2026-11-30). Elsewhere the cooked anchor is boiled, so the
+# words stay unread: "potatoes, roasted" isn't boiled potatoes.
+STATE_EXTRA_WORDS: dict[str, dict[str, tuple[str, ...]]] = {
+    "chicken breast": {"cooked_boiled": ("grilled", "roasted")},
+    "chicken breasts": {"cooked_boiled": ("grilled", "roasted")},
+}
+
+
+def state_words(key: str) -> tuple[tuple[str, tuple[str, ...]], ...]:
+    """STATE_WORDS for `key`, with its STATE_EXTRA_WORDS added."""
+    extra = STATE_EXTRA_WORDS.get(key, {})
+    return tuple((state, words + extra.get(state, ())) for state, words in STATE_WORDS)
+
 _PINS = {**CANONICAL_PINS, **VARIANT_PINS}
 ALIASES = {
     key: replace(target, fdc_id=_PINS[key][0], expected_food_name=_PINS[key][1]) if key in _PINS else target

@@ -42,8 +42,8 @@ from ..models import Food
 from ..reference_patterns import AMINO_ACIDS
 from ..search import search_foods_by_name
 from .ingredient_aliases import (
-    ALIASES, NO_NUTRIENT_INGREDIENTS, REVIEWED_FALLBACKS, SIZE_AND_FORM_ONLY, STATE_PINS, STATE_WORDS, WHOLE_NAME_ONLY,
-    AliasTarget,
+    ALIASES, NO_NUTRIENT_INGREDIENTS, REVIEWED_FALLBACKS, SIZE_AND_FORM_ONLY, STATE_EXTRA_WORDS, STATE_PINS, STATE_WORDS,
+    WHOLE_NAME_ONLY, AliasTarget, state_words,
 )
 from .linguistic_normalisation import normalise_ingredient_name
 
@@ -374,6 +374,14 @@ def adds_no_nutrients(name: str) -> bool:
     return normalise_ingredient_name(name) in NO_NUTRIENT_INGREDIENTS
 
 
+# Size words don't change the food, so they don't stop a state being read.
+_SIZE_WORDS = frozenset({"large", "medium", "small"})
+_LEAD_STATE_WORDS = frozenset(
+    {w for _, ws in STATE_WORDS for w in ws}
+    | {w for extra in STATE_EXTRA_WORDS.values() for ws in extra.values() for w in ws}
+)
+
+
 def preparation_state(
     normalised: str, preparation: str | None, raw_name: str | None = None,
 ) -> tuple[str | None, str]:
@@ -384,14 +392,22 @@ def preparation_state(
     name has no state variants or the line names no state."""
     words = normalised.split()
     lead: list[str] = []
-    while words and any(words[0] in ws for _, ws in STATE_WORDS):
-        lead.append(words.pop(0))
+    sized = False
+    while words and (words[0] in _LEAD_STATE_WORDS or words[0] in _SIZE_WORDS):
+        word = words.pop(0)
+        if word in _SIZE_WORDS:
+            sized = True  # "2 large chicken breasts, grilled": same food
+        else:
+            lead.append(word)
     base = " ".join(words)
     if base not in STATE_PINS:
         return None, normalised
+    base_words = state_words(base)
+    if not set(lead) <= {w for _, ws in base_words for w in ws}:
+        return None, normalised  # "roasted potatoes": not a state word for potatoes
     said = set(lead) | set(re.findall(r"[a-z]+", f"{raw_name or ''} {preparation or ''}".lower()))
     variants = STATE_PINS[base]
-    for state, ws in STATE_WORDS:
+    for state, ws in base_words:
         if said & set(ws):
             # a food with only one tinned row takes it either way
             if state == "canned_drained" and state not in variants and "canned_with_liquid" in variants:
@@ -401,7 +417,7 @@ def preparation_state(
             if state in variants:
                 return state, base
             break
-    return None, base if lead else normalised
+    return None, base if lead and not sized else normalised
 
 
 def match_ingredient(db: Session, name: str, preparation: str | None = None) -> MatchResult:

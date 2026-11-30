@@ -209,6 +209,20 @@ def test_state_pins_are_reviewed_anchors_and_include_the_default():
     ("sweetcorn", None, None),  # a weighed amount: the drained default
     ("tin pineapple chunks", None, "canned_with_liquid"),
     ("tinned pineapple chunks", "drained", "canned_drained"),
+    # grilled/roasted are cooked only for chicken breast, whose cooked anchor
+    # is grilled (signed off 2026-11-30)
+    ("chicken breasts", "grilled", "cooked_boiled"),
+    ("chicken breast", "roasted", "cooked_boiled"),
+    ("grilled chicken breasts", None, "cooked_boiled"),
+    ("potatoes", "roasted", None),  # the cooked potato anchor is boiled
+    ("roasted potatoes", None, None),
+    ("rice", "grilled", None),
+    # size words don't change the food, so they don't stop the state
+    ("large chicken breasts", "grilled", "cooked_boiled"),
+    ("small chicken breasts", "cooked", "cooked_boiled"),
+    ("medium cooked chicken breasts", None, "cooked_boiled"),
+    ("large chicken breasts", None, None),
+    ("large potatoes", "cooked", "cooked_boiled"),
 ])
 def test_preparation_state(name, note, state):
     from app.stock_recipes.food_matching import normalise_ingredient_name, preparation_state
@@ -224,3 +238,17 @@ def test_preparation_state(name, note, state):
 def test_the_tinned_keys_do_not_take_fresh_or_other_forms(name):
     target = _find_in_table(normalise_ingredient_name(name), ALIASES, _ALIAS_PATTERNS)
     assert target is None or "canned" not in (target.expected_food_name or "")
+
+
+def test_a_lead_word_that_is_not_a_state_for_the_food_leaves_the_name_whole():
+    from app.stock_recipes.food_matching import preparation_state
+
+    # before grilled/roasted were state words anywhere, "roasted potatoes"
+    # went to the canonical and fuzzy tiers whole; it still does
+    assert preparation_state("roasted potatoes", None) == (None, "roasted potatoes")
+
+
+def test_a_size_word_without_a_state_leaves_the_name_whole():
+    from app.stock_recipes.food_matching import preparation_state
+
+    assert preparation_state("large chicken breasts", None) == (None, "large chicken breasts")
