@@ -86,6 +86,21 @@ DENSITY_G_PER_ML: dict[str, float] = {
     "mustard powder": 0.4,  # Spices, mustard seed, ground: 1 tsp 2 g
     "black pepper": 0.46,  # Spices, pepper, black: 1 tsp ground 2.3 g
     "garlic granules": 0.62,  # Spices, garlic powder: 1 tsp 3.1 g
+    # Seeds and granola, signed off 2026-11-30.
+    "sesame seeds": 0.6,  # Seeds, sesame seeds, whole, dried: 1 tbsp 9 g
+    "mixed seeds": 0.6,  # no USDA row; sunflower, pumpkin, sesame, flax kernels 0.54-0.69
+    "chia seeds": 0.68,  # no USDA spoon measure; Seeds, flaxseed: 1 tsp whole 3.4 g
+    "granola": 0.51,  # Cereals ready-to-eat, granola, homemade: 1 cup 122 g
+}
+
+# Densities for an exact ingredient name only. "salt" inside a longer name
+# is usually something else ("low-salt soy sauce", "salted butter"), so it
+# never matches as a keyword. Signed off 2026-11-30.
+DENSITY_WHOLE_NAME_G_PER_ML: dict[str, float] = {
+    "salt": 1.2,  # Salt, table: 1 tsp 6 g
+    "table salt": 1.2,
+    "sea salt": 1.2,
+    "garlic salt": 1.2,  # no USDA row; mostly salt, so salt's figure
 }
 
 # grams for one unit of a specific ingredient — checked before the generic
@@ -282,6 +297,9 @@ def _density_for(ingredient_name: str) -> tuple[float, bool]:
     A keyword can't run into following letters, so "oil" isn't "boiling";
     it may follow them, so "cornflour" is still flour."""
     name = ingredient_name.lower()
+    whole = " ".join(re.findall(r"[a-z]+", name))
+    if whole in DENSITY_WHOLE_NAME_G_PER_ML:
+        return DENSITY_WHOLE_NAME_G_PER_ML[whole], True
     for pattern, density in _DENSITY_PATTERNS:
         if pattern.search(name):
             return density, True

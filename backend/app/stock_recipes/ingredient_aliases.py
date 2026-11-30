@@ -444,6 +444,10 @@ ALIASES: dict[str, AliasTarget] = {
     "black olives": exact("olives ripe canned"),
     "olives": exact("olives ripe canned"),
     "salt": exact("salt table"),
+    "garlic salt": proxy(
+        "salt table",
+        "No generic garlic salt row (SR Legacy has none; only branded products). Garlic salt is about three parts salt to one of garlic powder, so table salt is the closest stand-in and keeps its sodium; plain \"garlic\" (raw garlic) added none. Signed off 2026-11-30.",
+    ),
     "salt and pepper": proxy(
         "salt table",
         "A compound seasoning phrase reduced to its dominant ingredient (salt) — the pepper component isn't separately represented, a deliberate simplification rather than a claim these are nutritionally equivalent.",
@@ -916,6 +920,7 @@ VARIANT_PINS: dict[str, tuple[int, str]] = {
     "sheets filo pastry": (172791, "Phyllo dough"),
     # drained tins, weighed at their drained weight (unit_conversion.DRAINED_YIELD)
     "tuna": (173709, "Fish, tuna, light, canned in water, drained solids (Includes foods for USDA's Food Distribution Program)"),
+    "garlic salt": (173468, "Salt, table"),  # proxy: no generic garlic salt row
 }
 
 # Keys that match only a whole ingredient name, never inside a longer one:

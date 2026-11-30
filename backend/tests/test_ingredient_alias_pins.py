@@ -97,7 +97,7 @@ def test_size_and_form_words_keep_the_pin(name, fdc_id):
     assert _find_in_table(name, ALIASES, _ALIAS_PATTERNS).fdc_id == fdc_id
 
 
-@pytest.mark.parametrize("name", ["garlic salt", "garlic bread", "cayenne pepper", "beef stock pot"])
+@pytest.mark.parametrize("name", ["garlic butter", "garlic bread", "cayenne pepper", "beef stock pot"])
 def test_other_extra_words_drop_the_pin_and_use_the_search_phrase(name):
     target = _find_in_table(name, ALIASES, _ALIAS_PATTERNS)
     assert target.fdc_id is None and target.food_id is None and target.expected_food_name is None
