@@ -42,6 +42,10 @@ def test_a_cooked_chicken_breast_count_uses_the_cooked_yield(name, note):
     ("grilled chicken breasts", None),
     ("chicken breasts", "raw"),
     ("chicken breasts", "sliced into strips"),
+    ("large chicken breasts", "grilled"),
+    ("small chicken breasts", "roasted"),
+    ("large chicken breasts", "cooked"),
+    ("large chicken breasts", None),
 ])
 def test_the_weight_and_the_matched_food_agree_on_cooked(name, note):
     # A cooked weight only with the cooked food row, a raw weight only with

@@ -374,6 +374,8 @@ def adds_no_nutrients(name: str) -> bool:
     return normalise_ingredient_name(name) in NO_NUTRIENT_INGREDIENTS
 
 
+# Size words don't change the food, so they don't stop a state being read.
+_SIZE_WORDS = frozenset({"large", "medium", "small"})
 _LEAD_STATE_WORDS = frozenset(
     {w for _, ws in STATE_WORDS for w in ws}
     | {w for extra in STATE_EXTRA_WORDS.values() for ws in extra.values() for w in ws}
@@ -390,8 +392,13 @@ def preparation_state(
     name has no state variants or the line names no state."""
     words = normalised.split()
     lead: list[str] = []
-    while words and words[0] in _LEAD_STATE_WORDS:
-        lead.append(words.pop(0))
+    sized = False
+    while words and (words[0] in _LEAD_STATE_WORDS or words[0] in _SIZE_WORDS):
+        word = words.pop(0)
+        if word in _SIZE_WORDS:
+            sized = True  # "2 large chicken breasts, grilled": same food
+        else:
+            lead.append(word)
     base = " ".join(words)
     if base not in STATE_PINS:
         return None, normalised
@@ -410,7 +417,7 @@ def preparation_state(
             if state in variants:
                 return state, base
             break
-    return None, base if lead else normalised
+    return None, base if lead and not sized else normalised
 
 
 def match_ingredient(db: Session, name: str, preparation: str | None = None) -> MatchResult:
