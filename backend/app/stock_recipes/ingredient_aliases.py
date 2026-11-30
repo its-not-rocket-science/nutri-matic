@@ -967,11 +967,13 @@ STATE_PINS: dict[str, dict[str, tuple[int, str]]] = {
         "dry": (173756, 'Chickpeas (garbanzo beans, bengal gram), mature seeds, raw'),
         "cooked_boiled": (173757, 'Chickpeas (garbanzo beans, bengal gram), mature seeds, cooked, boiled, without salt'),
         "canned_drained": (173800, 'Chickpeas (garbanzo beans, bengal gram), mature seeds, canned, drained solids'),
+        "canned_with_liquid": (175206, 'Chickpeas (garbanzo beans, bengal gram), mature seeds, canned, solids and liquids'),
     },
     "kidney beans": {
         "dry": (173744, 'Beans, kidney, red, mature seeds, raw'),
         "cooked_boiled": (175194, 'Beans, kidney, red, mature seeds, cooked, boiled, without salt'),
         "canned_drained": (174285, 'Beans, kidney, red, mature seeds, canned, drained solids'),
+        "canned_with_liquid": (175195, 'Beans, kidney, red, mature seeds, canned, solids and liquids'),
     },
     "black beans": {
         "dry": (175186, 'Beans, black turtle, mature seeds, raw'),
@@ -996,7 +998,11 @@ STATE_PINS: dict[str, dict[str, tuple[int, str]]] = {
 # rinsed" is a drained tin. "raw" means uncooked for these dried foods.
 STATE_WORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("cooked_boiled", ("cooked", "boiled")),
-    ("canned_drained", ("drained", "rinsed", "tinned", "canned")),
+    ("canned_drained", ("drained", "drain", "rinsed")),
+    # a tin the line doesn't drain: whole contents (signed off 2026-11-30).
+    # "tin"/"tins" never reach the normalised name, so matching also reads
+    # these words in the raw name.
+    ("canned_with_liquid", ("tinned", "canned", "tin", "tins", "can", "cans")),
     ("dry", ("uncooked", "dry", "dried", "raw")),
 )
 

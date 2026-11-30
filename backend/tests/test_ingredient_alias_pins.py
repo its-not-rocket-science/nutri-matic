@@ -195,8 +195,17 @@ def test_state_pins_are_reviewed_anchors_and_include_the_default():
     ("quinoa", "cooked", "cooked_boiled"),
     ("rice noodles", "cooked", "cooked_boiled"),
     ("cooked rice noodles", None, "cooked_boiled"),
+    # a tin the line doesn't drain is the whole contents (signed off 2026-11-30)
+    ("tin chickpeas", None, "canned_with_liquid"),
+    ("tins kidney beans", None, "canned_with_liquid"),
+    ("tinned chickpeas", None, "canned_with_liquid"),
+    ("canned kidney beans", None, "canned_with_liquid"),
+    ("tin chickpeas", "drained", "canned_drained"),
+    ("tin kidney beans", "rinsed", "canned_drained"),
+    ("chickpeas", None, None),  # a weighed amount: the drained default
+    ("tin black beans", "drained", "canned_with_liquid"),  # black beans' only tinned row
 ])
 def test_preparation_state(name, note, state):
     from app.stock_recipes.food_matching import normalise_ingredient_name, preparation_state
 
-    assert preparation_state(normalise_ingredient_name(name), note)[0] == state
+    assert preparation_state(normalise_ingredient_name(name), note, name)[0] == state
