@@ -136,6 +136,8 @@ def test_a_density_keyword_cannot_run_into_following_letters(name):
     ("160 g tin tuna, drained", 112.0),
     ("2 x 160 g tins tuna, drained", 224.0),
     ("400 g tin pineapple chunks, drained", 240.0),
+    ("326 g tin sweetcorn, drained", 260.8),
+    ("198 g tin sweet corn, drained", 158.4),
 ])
 def test_a_drained_tin_is_weighed_drained(line, grams):
     parsed = parse_ingredient_line(line)
@@ -185,6 +187,10 @@ def test_the_tinned_keys_take_only_the_whole_name(name):
     "2 x 400 g tins kidney beans",
     "400 g tinned kidney beans, drained and rinsed",
     "400 g canned chickpeas",
+    "326 g tin sweetcorn",
+    "326 g tin sweetcorn, drained",
+    "432 g tin pineapple chunks",
+    "432 g tin pineapple chunks, drained",
 ])
 def test_the_weight_and_the_matched_food_agree_on_drained(line):
     # The drained weight only with the drained row; the full tin only with

@@ -5064,6 +5064,18 @@
 "fdc_id": 168463,
 "data_type": "sr_legacy_food",
 "name": "Spinach, cooked, boiled, drained, without salt"
+},
+{
+"id": 845,
+"fdc_id": 167767,
+"data_type": "sr_legacy_food",
+"name": "Pineapple, canned, juice pack, drained"
+},
+{
+"id": 846,
+"fdc_id": 169126,
+"data_type": "sr_legacy_food",
+"name": "Pineapple, canned, juice pack, solids and liquids"
 }
 ]
 }

@@ -87,11 +87,15 @@ _FALLBACK_PATTERNS = _compile_lookup(REVIEWED_FALLBACKS)
 _SIZE_AND_FORM_WORDS = frozenset({"large", "medium", "small", "fresh", "freshly", "ground", "dried", "florets"})
 
 # Keys whose pin, with no state on the line, is a dried row (rice, pasta,
-# lentils, bulgur, quinoa, rice noodles), including variant keys such as
-# cannelloni or lasagne sheets that pin the dried-pasta row directly.
+# lentils, bulgur, quinoa, rice noodles, including variant keys such as
+# cannelloni that pin the dried-pasta row directly) or a tinned one
+# (chickpeas, sweetcorn, butter beans, chopped tomatoes). "fresh" names a
+# different food for these, so a fresh line goes on to the other tiers.
 _DRY_ROWS = frozenset(variants["dry"] for variants in STATE_PINS.values() if "dry" in variants)
-_DRY_BY_DEFAULT = frozenset(
-    key for key, target in ALIASES.items() if (target.fdc_id, target.expected_food_name) in _DRY_ROWS
+_NOT_FRESH_BY_DEFAULT = frozenset(
+    key for key, target in ALIASES.items()
+    if (target.fdc_id, target.expected_food_name) in _DRY_ROWS
+    or (target.expected_food_name and re.search(r"\bcanned\b", target.expected_food_name))
 )
 
 
@@ -104,8 +108,8 @@ def _find_in_table(normalised: str, table: dict[str, AliasTarget], patterns: lis
             extra = set(pattern.sub(" ", normalised, count=1).split())
             if key in SIZE_AND_FORM_ONLY and not extra <= _SIZE_AND_FORM_WORDS:
                 continue
-            if key in _DRY_BY_DEFAULT and extra & {"fresh", "freshly"}:
-                continue  # fresh pasta or noodles are not the dried row
+            if key in _NOT_FRESH_BY_DEFAULT and extra & {"fresh", "freshly"}:
+                continue  # fresh pasta or sweetcorn is not the dried or tinned row
             if (target.fdc_id is not None or target.food_id is not None) and not extra <= _SIZE_AND_FORM_WORDS:
                 return replace(target, fdc_id=None, food_id=None, expected_food_name=None)
             return target

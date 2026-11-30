@@ -6,7 +6,7 @@ from collections import defaultdict
 from app.canonical_foods.csv_schema import CSV_PATH, load_file
 import pytest
 
-from app.stock_recipes.food_matching import _ALIAS_PATTERNS, _find_in_table
+from app.stock_recipes.food_matching import _ALIAS_PATTERNS, _find_in_table, normalise_ingredient_name
 from app.stock_recipes.ingredient_aliases import ALIASES, CANONICAL_PINS, STATE_PINS, VARIANT_PINS, validate_alias_schema
 
 # Aliases whose pin reuses the canonical of a base phrase that is itself
@@ -204,8 +204,23 @@ def test_state_pins_are_reviewed_anchors_and_include_the_default():
     ("tin kidney beans", "rinsed", "canned_drained"),
     ("chickpeas", None, None),  # a weighed amount: the drained default
     ("tin black beans", "drained", "canned_with_liquid"),  # black beans' only tinned row
+    ("tin sweetcorn", None, "canned_with_liquid"),
+    ("tin sweetcorn", "drained", "canned_drained"),
+    ("sweetcorn", None, None),  # a weighed amount: the drained default
+    ("tin pineapple chunks", None, "canned_with_liquid"),
+    ("tinned pineapple chunks", "drained", "canned_drained"),
 ])
 def test_preparation_state(name, note, state):
     from app.stock_recipes.food_matching import normalise_ingredient_name, preparation_state
 
     assert preparation_state(normalise_ingredient_name(name), note, name)[0] == state
+
+
+@pytest.mark.parametrize("name", [
+    "frozen sweetcorn", "baby sweetcorn", "fresh pineapple chunks",
+    # "fresh" is a form word, but not for a key whose default is a tin
+    "fresh sweetcorn", "fresh sweet corn", "fresh chickpeas", "fresh butter beans", "fresh chopped tomatoes",
+])
+def test_the_tinned_keys_do_not_take_fresh_or_other_forms(name):
+    target = _find_in_table(normalise_ingredient_name(name), ALIASES, _ALIAS_PATTERNS)
+    assert target is None or "canned" not in (target.expected_food_name or "")

@@ -661,6 +661,8 @@ ALIASES: dict[str, AliasTarget] = {
     "tuna": exact("tuna light canned water drained solids", "Same food: tinned tuna, drained (UK tins are mostly in brine or spring water)."),
     "tinned tuna": exact("tuna light canned water drained solids", "Same food: tinned tuna, drained (UK tins are mostly in brine or spring water)."),
     "pineapple chunks": exact("pineapple canned juice pack drained", "Same food: tinned pineapple chunks, drained."),
+    "sweetcorn": exact("corn sweet yellow canned whole kernel drained solids", "Same food: UK sweetcorn is tinned, drained, by default."),
+    "sweet corn": exact("corn sweet yellow canned whole kernel drained solids", "Same food: UK sweetcorn is tinned, drained, by default."),
     "pitta breads": exact("bread pita white", "Same product; \"pitta\" is the UK spelling of \"pita\"."),
     "wholemeal pitta": regional("bread pita whole wheat", "UK \"wholemeal\" is the US \"whole wheat\"."),
     "wholemeal pitta bread": regional("bread pita whole wheat", "UK \"wholemeal\" is the US \"whole wheat\"."),
@@ -858,6 +860,9 @@ CANONICAL_PINS: dict[str, tuple[int, str]] = {
     "beef stock cubes": (171560, "Soup, beef broth or bouillon, powder, dry"),
     "pitta bread": (174915, "Bread, pita, white, enriched"),
     "tinned tuna": (173709, "Fish, tuna, light, canned in water, drained solids (Includes foods for USDA's Food Distribution Program)"),
+    "pineapple chunks": (167767, "Pineapple, canned, juice pack, drained"),
+    "sweetcorn": (169214, "Corn, sweet, yellow, canned, whole kernel, drained solids"),
+    "sweet corn": (169214, "Corn, sweet, yellow, canned, whole kernel, drained solids"),
 }
 
 # Maintainer-reviewed pins for aliases that are not canonical aliases: the
@@ -911,7 +916,6 @@ VARIANT_PINS: dict[str, tuple[int, str]] = {
     "sheets filo pastry": (172791, "Phyllo dough"),
     # drained tins, weighed at their drained weight (unit_conversion.DRAINED_YIELD)
     "tuna": (173709, "Fish, tuna, light, canned in water, drained solids (Includes foods for USDA's Food Distribution Program)"),
-    "pineapple chunks": (167767, "Pineapple, canned, juice pack, drained"),
 }
 
 # Keys that match only a whole ingredient name, never inside a longer one:
@@ -934,6 +938,7 @@ SIZE_AND_FORM_ONLY: frozenset[str] = frozenset({
     "aubergine", "aubergines", "fresh basil", "basil leaves", "cannelloni", "cannelloni tubes",
     "lasagne sheets", "kipper fillets", "kippers", "lettuce leaves", "tortilla wrap", "tortilla wraps",
     "wholemeal wrap", "wholemeal wraps", "wholemeal bun", "wholemeal buns", "filo pastry", "sheets filo pastry",
+    "sweetcorn", "sweet corn",
 })
 
 # Ingredient names (as normalised for matching) that add no nutrients, so
@@ -974,6 +979,20 @@ STATE_PINS: dict[str, dict[str, tuple[int, str]]] = {
         "cooked_boiled": (175194, 'Beans, kidney, red, mature seeds, cooked, boiled, without salt'),
         "canned_drained": (174285, 'Beans, kidney, red, mature seeds, canned, drained solids'),
         "canned_with_liquid": (175195, 'Beans, kidney, red, mature seeds, canned, solids and liquids'),
+    },
+    # Tinned sweetcorn and pineapple, signed off 2026-11-30: drained by
+    # default, with their liquid for a tin the line doesn't drain.
+    "sweetcorn": {
+        "canned_drained": (169214, 'Corn, sweet, yellow, canned, whole kernel, drained solids'),
+        "canned_with_liquid": (170409, 'Corn, sweet, yellow, canned, brine pack, regular pack, solids and liquids'),
+    },
+    "sweet corn": {
+        "canned_drained": (169214, 'Corn, sweet, yellow, canned, whole kernel, drained solids'),
+        "canned_with_liquid": (170409, 'Corn, sweet, yellow, canned, brine pack, regular pack, solids and liquids'),
+    },
+    "pineapple chunks": {
+        "canned_drained": (167767, 'Pineapple, canned, juice pack, drained'),
+        "canned_with_liquid": (169126, 'Pineapple, canned, juice pack, solids and liquids'),
     },
     "black beans": {
         "dry": (175186, 'Beans, black turtle, mature seeds, raw'),
