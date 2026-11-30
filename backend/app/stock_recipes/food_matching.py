@@ -370,11 +370,14 @@ def adds_no_nutrients(name: str) -> bool:
     return normalise_ingredient_name(name) in NO_NUTRIENT_INGREDIENTS
 
 
-def preparation_state(normalised: str, preparation: str | None) -> tuple[str | None, str]:
+def preparation_state(
+    normalised: str, preparation: str | None, raw_name: str | None = None,
+) -> tuple[str | None, str]:
     """(state, name without its leading state words) for a STATE_PINS
     name, from the recipe line's preparation note and/or leading words of
-    the name ("cooked brown rice"). (None, normalised) when the name has no
-    state variants or the line names no state."""
+    the name ("cooked brown rice"). `raw_name` is the name before
+    normalisation, which still has "tin"/"tins". (None, normalised) when the
+    name has no state variants or the line names no state."""
     words = normalised.split()
     lead: list[str] = []
     while words and any(words[0] in ws for _, ws in STATE_WORDS):
@@ -382,12 +385,15 @@ def preparation_state(normalised: str, preparation: str | None) -> tuple[str | N
     base = " ".join(words)
     if base not in STATE_PINS:
         return None, normalised
-    said = set(lead) | set(re.findall(r"[a-z]+", (preparation or "").lower()))
+    said = set(lead) | set(re.findall(r"[a-z]+", f"{raw_name or ''} {preparation or ''}".lower()))
     variants = STATE_PINS[base]
     for state, ws in STATE_WORDS:
         if said & set(ws):
+            # a food with only one tinned row takes it either way
             if state == "canned_drained" and state not in variants and "canned_with_liquid" in variants:
                 state = "canned_with_liquid"
+            elif state == "canned_with_liquid" and state not in variants and "canned_drained" in variants:
+                state = "canned_drained"
             if state in variants:
                 return state, base
             break
@@ -402,7 +408,7 @@ def match_ingredient(db: Session, name: str, preparation: str | None = None) -> 
     if not normalised:
         return MatchResult(food=None, method=None, confidence=None)
 
-    state, base = preparation_state(normalised, preparation)
+    state, base = preparation_state(normalised, preparation, name)
     if state is not None:
         fdc_id, expected = STATE_PINS[base][state]
         # If the pinned row is missing, search for that state's own name:

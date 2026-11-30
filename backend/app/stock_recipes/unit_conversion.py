@@ -210,8 +210,11 @@ DRAINED_YIELD: dict[str, tuple[float, tuple[float, ...]]] = {
     "tuna": (0.7, (160.0, 145.0)),  # 160 g tin, 112 g drained
     "pineapple": (0.6, (432.0, 400.0, 227.0)),  # 432 g tin, 260 g drained
 }
-_TIN_WORDS = frozenset({"tin", "tins", "tinned", "can", "cans", "canned"})
-_DRAINED_WORDS = frozenset({"drained", "drain"})
+# The words food matching reads as a tin and as drained (STATE_WORDS), so a
+# tin weighed drained always gets the drained row, and an undrained tin the
+# row with its liquid at the full tin weight.
+_TIN_WORDS = frozenset(dict(STATE_WORDS)["canned_with_liquid"])
+_DRAINED_WORDS = frozenset(dict(STATE_WORDS)["canned_drained"])
 _MAX_TINS = 6
 
 

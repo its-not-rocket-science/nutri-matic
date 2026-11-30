@@ -176,3 +176,23 @@ def test_the_tinned_keys_take_only_the_whole_name(name):
     from app.stock_recipes.ingredient_aliases import ALIASES
 
     assert _find_in_table(normalise_ingredient_name(name), ALIASES, _ALIAS_PATTERNS) is None
+
+
+@pytest.mark.parametrize("line", [
+    "400 g tin chickpeas",
+    "400 g tin chickpeas, drained",
+    "400 g tin chickpeas, rinsed",
+    "2 x 400 g tins kidney beans",
+    "400 g tinned kidney beans, drained and rinsed",
+    "400 g canned chickpeas",
+])
+def test_the_weight_and_the_matched_food_agree_on_drained(line):
+    # The drained weight only with the drained row; the full tin only with
+    # the row that includes the liquid.
+    from app.stock_recipes.food_matching import normalise_ingredient_name, preparation_state
+
+    parsed = parse_ingredient_line(line)
+    state, _ = preparation_state(normalise_ingredient_name(parsed.name), parsed.prep_note, parsed.name)
+    weighed_drained = (convert(parsed.normalised_quantity, parsed.unit, parsed.name, parsed.prep_note).assumptions
+                       or {}).get("source") == "drained_tin_table"
+    assert weighed_drained == (state == "canned_drained")
