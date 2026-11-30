@@ -286,6 +286,7 @@ MULTI_STATE_FIRST = {
     "kidney beans": "canned_drained", "red kidney beans": "canned_drained",
     "tomatoes": "canned_with_liquid", "tomato": "canned_with_liquid",
     "sweetcorn": "canned_drained", "sweet corn": "canned_drained",
+    "pineapple chunks": "canned_drained", "tinned pineapple": "canned_drained", "canned pineapple": "canned_drained",
     "black beans": "canned_with_liquid",
     "lentils": "dry",
     "rice": "dry", "white rice": "dry", "basmati rice": "dry", "brown rice": "dry",

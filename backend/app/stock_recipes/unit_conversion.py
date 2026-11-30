@@ -209,6 +209,8 @@ DRAINED_YIELD: dict[str, tuple[float, tuple[float, ...]]] = {
     "chickpeas": (0.6, (400.0,)),  # 400 g tin, 240 g drained
     "tuna": (0.7, (160.0, 145.0)),  # 160 g tin, 112 g drained
     "pineapple": (0.6, (432.0, 400.0, 227.0)),  # 432 g tin, 260 g drained
+    "sweetcorn": (0.8, (326.0, 340.0, 198.0)),  # 326 g tin, 260 g drained
+    "sweet corn": (0.8, (326.0, 340.0, 198.0)),
 }
 # The words food matching reads as a tin and as drained (STATE_WORDS), so a
 # tin weighed drained always gets the drained row, and an undrained tin the
