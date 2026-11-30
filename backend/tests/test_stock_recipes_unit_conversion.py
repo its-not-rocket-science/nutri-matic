@@ -211,3 +211,33 @@ def test_the_weight_and_the_matched_food_agree_on_drained(line):
     weighed_drained = (convert(parsed.normalised_quantity, parsed.unit, parsed.name, parsed.prep_note).assumptions
                        or {}).get("source") == "drained_tin_table"
     assert weighed_drained == (state == "canned_drained")
+
+
+@pytest.mark.parametrize("line, grams", [
+    ("2 tsp salt", 12.0),
+    ("1 tsp sea salt", 6.0),
+    ("1 tsp garlic salt", 6.0),
+    ("1 tbsp sesame seeds", 9.0),
+    ("1 tbsp toasted sesame seeds", 9.0),
+    ("1 tbsp mixed seeds", 9.0),
+    ("1 tsp chia seeds", 3.4),
+    ("1 tbsp granola", 7.65),
+])
+def test_seed_salt_and_granola_spoons_use_their_density(line, grams):
+    parsed = parse_ingredient_line(line)
+    result = convert(parsed.normalised_quantity, parsed.unit, parsed.name, parsed.prep_note)
+    assert result.grams == pytest.approx(grams)
+    assert result.assumptions["source"] == "density_table"
+
+
+@pytest.mark.parametrize("name", ["low-salt soy sauce", "salted caramel sauce", "salt-free stock"])
+def test_salt_inside_a_longer_name_is_not_salt(name):
+    assert convert(1, "tbsp", name).assumptions["density_g_per_ml"] != 1.2
+
+
+def test_garlic_salt_matches_salt_not_raw_garlic():
+    from app.stock_recipes.food_matching import _ALIAS_PATTERNS, _find_in_table
+    from app.stock_recipes.ingredient_aliases import ALIASES
+
+    target = _find_in_table("garlic salt", ALIASES, _ALIAS_PATTERNS)
+    assert (target.fdc_id, target.relationship.value) == (173468, "category_proxy")
