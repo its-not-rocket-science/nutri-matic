@@ -70,6 +70,29 @@ def test_slow_queries_warn_but_do_not_fail(catalogue, capsys, monkeypatch):
     assert sum(1 for line in out.splitlines() if line.startswith("::warning")) == 34
 
 
+def test_one_untimed_warm_up_search_runs_before_the_timed_queries(catalogue, capsys, monkeypatch):
+    from app import search
+
+    calls, timed = [], []
+    real_search = search.search_foods_by_name_hits
+    real_clock = search_golden_report.time.perf_counter
+
+    def counting_search(db, query, **kwargs):
+        calls.append(query)
+        return real_search(db, query, **kwargs)
+
+    def clock():
+        timed.append(len(calls))
+        return real_clock()
+
+    monkeypatch.setattr(search, "search_foods_by_name_hits", counting_search)
+    monkeypatch.setattr(search_golden_report.time, "perf_counter", clock)
+    search_golden_report.main([])
+    queries = search_golden_report.load_golden()["queries"]
+    assert calls == [queries[0]["query"]] + [q["query"] for q in queries]
+    assert timed[0] == 1  # the first timer starts after the warm-up search
+
+
 def test_without_github_flag_no_annotations(catalogue, capsys, monkeypatch):
     monkeypatch.setattr(search_golden_report, "SLOW_QUERY_SECONDS", 0.0)
     search_golden_report.main([])

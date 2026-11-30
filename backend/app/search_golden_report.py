@@ -4,7 +4,7 @@ Runs the 34 golden queries (tests/fixtures/search_golden_en_gb.json, the
 queries from docs/plans/canonical-foods-plan.md section 1.2) through the
 real `search_foods_by_name_hits` against whatever database DATABASE_URL
 points at, and prints the plan's 1.2 table: top 5 per query, a verdict for
-the top result, and timings.
+the top result, and timings (after one untimed warm-up query).
 
     python -m app.search_golden_report [--golden PATH] [--limit 15] [--github]
 
@@ -112,6 +112,13 @@ def _run(golden_path: Path, limit: int, github: bool = False) -> int:
     db = SessionLocal()
     timings, counts, rows, problems, slow = [], {"ok": 0, "branded": 0, "wrong": 0}, [], [], []
     try:
+        # One untimed search first, so query #1 isn't charged for opening
+        # the connection and warming first-use caches: that cost once came to
+        # 2.3 s of 'chickpeas'' 2.4 s, against 0.15 s warm. The app serves
+        # searches from a warm pool.
+        if golden["queries"]:
+            search_foods_by_name_hits(db, golden["queries"][0]["query"], limit=limit, locale=golden["locale"])
+            db.rollback()
         for entry in golden["queries"]:
             start = time.perf_counter()
             hits = search_foods_by_name_hits(db, entry["query"], limit=limit, locale=golden["locale"])

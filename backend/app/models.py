@@ -248,6 +248,17 @@ class Food(Base):
         # suite uses — trigram matching there is untested by design, since
         # search.py already gates the fuzzy path on postgresql specifically.
         Index("ix_foods_name_trgm", "name", postgresql_using="gin", postgresql_ops={"name": "gin_trgm_ops"}),
+        # The same index over generic (non-branded) rows only, about 8,000
+        # of the 1.4M. search_foods_by_name_hits fetches its generic pool
+        # with this exact predicate; through the full index, a common word
+        # ("cookie": 59,000 branded matches) made it visit every branded
+        # match only to discard it. The predicate must stay identical to the
+        # query's for the planner to use the index.
+        Index(
+            "ix_foods_name_trgm_generic", "name",
+            postgresql_using="gin", postgresql_ops={"name": "gin_trgm_ops"},
+            postgresql_where=text("data_type IS NULL OR data_type <> 'branded_food'"),
+        ),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
