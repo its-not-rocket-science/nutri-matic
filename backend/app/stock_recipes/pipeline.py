@@ -121,8 +121,8 @@ def _filtered_entries(args) -> list[ManifestEntry]:
     return entries
 
 
-def _filtered_candidates(cache: dict[str, dict], args, statuses: tuple[str, ...]) -> list[dict]:
-    candidates = [c for c in cache.values() if c["stock_status"] in statuses]
+def _filtered_candidates(cache: dict[str, dict], args, statuses: tuple[str, ...], keep=None) -> list[dict]:
+    candidates = [c for c in cache.values() if c["stock_status"] in statuses and (keep is None or keep(c))]
     if args.source:
         candidates = [c for c in candidates if c["source_name"] == args.source]
     if args.collection:
@@ -258,7 +258,10 @@ def cmd_parse(args) -> int:
 def cmd_match(args) -> int:
     min_coverage = getattr(args, "minimum_match_coverage", DEFAULT_MINIMUM_MATCH_COVERAGE)
     cache = _load_cache(args.cache_dir)
-    targets = _filtered_candidates(cache, args, ("parsed",))
+    targets = _filtered_candidates(
+        cache, args, ("parsed",) + _STALE_REMATCH_STATUSES,
+        keep=lambda c: c["stock_status"] == "parsed" or _is_stale_parse(c),
+    )
 
     db = SessionLocal()
     stats = {"attempted": 0, "matched": 0, "needs_review": 0, "rejected": 0}
@@ -288,6 +291,21 @@ def cmd_match(args) -> int:
         stats["attempted"], stats["matched"], stats["needs_review"], stats["rejected"],
     )
     return 0
+
+
+# Past "parsed", a candidate is matched again only when an older parser
+# parsed it (see _reparse_if_stale). That includes imported ones: they go
+# back through analyse and review-export, and the database changes only on
+# an approved import-approved. A "rejected" candidate qualifies only when
+# match itself rejected it; a review rejection stays rejected.
+_STALE_REMATCH_STATUSES = ("matched", "needs_review", "imported", "rejected")
+_MATCH_REJECTION = "no ingredient could be matched to any food"
+
+
+def _is_stale_parse(cand: dict) -> bool:
+    if cand.get("parser_version") == PARSER_VERSION or not cand.get("parsed_ingredients"):
+        return False
+    return cand["stock_status"] != "rejected" or cand.get("status_reason") == _MATCH_REJECTION
 
 
 def _reparse_if_stale(cand: dict) -> None:
@@ -380,7 +398,7 @@ def _match_candidate(db: Session, cand: dict, min_coverage: float) -> None:
 
     if resolutions and not any(r[0] for r in resolutions):
         cand["stock_status"] = "rejected"
-        cand["status_reason"] = "no ingredient could be matched to any food"
+        cand["status_reason"] = _MATCH_REJECTION
     elif reasons:
         cand["stock_status"] = "needs_review"
         cand["status_reason"] = "; ".join(reasons)

@@ -519,3 +519,55 @@ def test_a_parse_from_the_current_parser_is_kept(env):
     cand = {"raw_ingredient_lines": ["1 onion"], "parsed_ingredients": [current], "parser_version": pipeline.PARSER_VERSION}
     pipeline._reparse_if_stale(cand)
     assert cand["parsed_ingredients"] == [current]
+
+
+def _age_the_parse(cache_dir: Path, **fields) -> None:
+    cache = pipeline._load_cache(cache_dir)
+    for cand in cache.values():
+        cand["parser_version"] = "1.0.0"
+        cand.update(fields)
+    pipeline._save_cache(cache_dir, cache)
+
+
+def test_match_rematches_imported_candidates_with_a_stale_parse(env):
+    args = _args(env.cache_dir)
+    _run_pipeline_to_review(env, args)
+    _approve_all(args.review_file)
+    pipeline.cmd_import_approved(args)
+    _age_the_parse(env.cache_dir)
+
+    pipeline.cmd_match(args)
+
+    cache = pipeline._load_cache(env.cache_dir)
+    assert {c["parser_version"] for c in cache.values()} == {pipeline.PARSER_VERSION}
+    assert {c["stock_status"] for c in cache.values()} <= {"matched", "needs_review"}
+    # back through analyse and review-export; the database changes only on
+    # an approved import-approved
+    session = env.SessionLocal()
+    assert {r.stock_status for r in session.query(models.Recipe)} == {"imported"}
+    session.close()
+
+
+def test_match_leaves_current_parses_and_review_rejections_alone(env):
+    args = _args(env.cache_dir)
+    _run_pipeline_to_review(env, args)
+    pipeline.cmd_match(args)  # already current: nothing past "parsed" is redone
+    cache = pipeline._load_cache(env.cache_dir)
+    assert {c["stock_status"] for c in cache.values()} <= {"matched", "needs_review"}
+
+    _age_the_parse(env.cache_dir, stock_status="rejected", status_reason=None)
+    pipeline.cmd_match(args)
+    cache = pipeline._load_cache(env.cache_dir)
+    assert {(c["stock_status"], c["parser_version"]) for c in cache.values()} == {("rejected", "1.0.0")}
+
+
+def test_match_retries_a_match_rejection_with_a_stale_parse(env):
+    args = _args(env.cache_dir)
+    _run_pipeline_to_review(env, args)
+    _age_the_parse(env.cache_dir, stock_status="rejected", status_reason=pipeline._MATCH_REJECTION)
+
+    pipeline.cmd_match(args)
+
+    cache = pipeline._load_cache(env.cache_dir)
+    assert {c["parser_version"] for c in cache.values()} == {pipeline.PARSER_VERSION}
+    assert "rejected" not in {c["stock_status"] for c in cache.values()}
