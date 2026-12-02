@@ -49,6 +49,7 @@
 	<ul class="notes">
 		{#each notes as note (note.slug)}
 			<li>
+				<span class="claim-label">Claim:</span>
 				<a href="/evidence/{note.slug}">{note.title}</a>
 				<EvidenceTierBadge tier={note.tier} />
 				{#if !note.specialist_reviewed}<span class="muted">{NOT_SPECIALIST_REVIEWED}</span>{/if}
@@ -76,6 +77,10 @@
 	}
 	.notes a {
 		margin-right: var(--space-2);
+	}
+	.claim-label {
+		font-size: var(--font-size-sm);
+		color: var(--color-text-muted);
 	}
 	.notes .muted {
 		display: block;

@@ -74,7 +74,12 @@ sources:
 further_viewing: []
 related:
   nutrients: [saturated_fat, polyunsaturated_fat, monounsaturated_fat]
-  canonical_foods: []
+  # food pages this note is linked from (evidence-tiers plan PR 4)
+  canonical_foods:
+    - oil_sunflower.unspecified
+    - oil_rapeseed.unspecified
+    - oil_soybean.unspecified
+    - oil_corn.unspecified
 reviewer: PENDING
 review_date: ""
 next_review_date: 2028-12-01

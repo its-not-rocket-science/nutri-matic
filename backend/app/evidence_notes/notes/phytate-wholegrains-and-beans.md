@@ -80,7 +80,30 @@ sources:
 further_viewing: []
 related:
   nutrients: [iron, zinc]
-  canonical_foods: []
+  # food pages this note is linked from (evidence-tiers plan PR 4)
+  canonical_foods:
+    - bread_wholemeal.unspecified
+    - flour_wholemeal.unspecified
+    - oats.dry
+    - oats.cooked_boiled
+    - rice_brown.dry
+    - rice_brown.cooked_boiled
+    - bulgur.dry
+    - bulgur.cooked_boiled
+    - chickpeas.dry
+    - chickpeas.cooked_boiled
+    - chickpeas.canned_drained
+    - chickpeas.canned_with_liquid
+    - kidney_beans.dry
+    - kidney_beans.cooked_boiled
+    - kidney_beans.canned_drained
+    - kidney_beans.canned_with_liquid
+    - black_beans.dry
+    - black_beans.canned_with_liquid
+    - lentils.dry
+    - lentils.cooked_boiled
+    - lentils_red.dry
+    - split_peas.cooked_boiled
 reviewer: PENDING
 review_date: ""
 next_review_date: 2028-12-01

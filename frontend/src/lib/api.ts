@@ -219,6 +219,8 @@ export const api = {
 	getFoodProvenance: (id: number) => request<FoodProvenance>(`/api/foods/${id}/provenance`),
 	getPhytate: (id: number) => request<Phytate>(`/api/foods/${id}/phytate`),
 	listEvidenceNotes: () => request<EvidenceNoteSummary[]>('/api/evidence-notes'),
+	listEvidenceNotesForFood: (foodId: number) =>
+		request<EvidenceNoteSummary[]>(`/api/evidence-notes/for-food/${foodId}`),
 	getEvidenceNote: (slug: string) =>
 		request<EvidenceNote>(`/api/evidence-notes/${encodeURIComponent(slug)}`),
 
