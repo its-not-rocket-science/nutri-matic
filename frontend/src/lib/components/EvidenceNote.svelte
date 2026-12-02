@@ -17,6 +17,7 @@
 
 <article class="evidence-note">
 	<header>
+		<p class="claim-label">Claim</p>
 		<h1>{note.title}</h1>
 		<p class="tier-line"><EvidenceTierBadge tier={note.tier} showDescription /></p>
 		<p class="claim">{note.claim_statement}</p>
@@ -140,6 +141,13 @@
 	}
 	.claim {
 		color: var(--color-text-muted);
+	}
+	.claim-label {
+		margin: 0;
+		font-size: var(--font-size-sm);
+		color: var(--color-text-muted);
+		text-transform: uppercase;
+		letter-spacing: 0.05em;
 	}
 	section {
 		margin: var(--space-5) 0;

@@ -2,13 +2,15 @@
 	import { TIER_LABELS } from '#lib/evidenceNotes.ts';
 	import type { EvidenceTier } from '#lib/types.ts';
 
-	/** Evidence-tier badge (evidence-tiers plan 7): the tier as a word, with
-	 * its meaning as visible text, never colour alone. */
+	/** Evidence-tier badge (evidence-tiers plan 7): the tier as words, never
+	 * colour alone. It describes the evidence behind the note's answer, not
+	 * the claim, so it always says so: "Seed oils are toxic" next to a bare
+	 * "Established" would read as if the claim were established. */
 	let { tier, showDescription = false }: { tier: EvidenceTier; showDescription?: boolean } = $props();
 	const info = $derived(TIER_LABELS[tier]);
 </script>
 
-<span class="tier tier-{tier}">{info.label}</span>
+<span class="tier tier-{tier}">Answer based on {info.label.toLowerCase()} evidence</span>
 {#if showDescription}
 	<span class="tier-description">{info.description}</span>
 {/if}

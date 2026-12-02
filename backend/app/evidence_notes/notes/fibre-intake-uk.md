@@ -73,7 +73,15 @@ sources:
 further_viewing: []
 related:
   nutrients: [fiber_total]
-  canonical_foods: []
+  # food pages this note is linked from (evidence-tiers plan PR 4)
+  canonical_foods:
+    - bread_wholemeal.unspecified
+    - flour_wholemeal.unspecified
+    - oats.dry
+    - oats.cooked_boiled
+    - rice_brown.dry
+    - rice_brown.cooked_boiled
+    - bran_flakes.unspecified
 reviewer: PENDING
 review_date: ""
 next_review_date: 2028-12-01

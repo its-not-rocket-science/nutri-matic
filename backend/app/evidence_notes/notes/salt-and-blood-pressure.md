@@ -76,7 +76,9 @@ sources:
 further_viewing: []
 related:
   nutrients: [sodium]
-  canonical_foods: []
+  # food pages this note is linked from (evidence-tiers plan PR 4)
+  canonical_foods:
+    - salt.unspecified
 reviewer: PENDING
 review_date: ""
 next_review_date: 2028-12-01

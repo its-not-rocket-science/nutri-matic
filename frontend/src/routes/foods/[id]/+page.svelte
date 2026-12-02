@@ -2,9 +2,18 @@
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { api } from '#lib/api.ts';
+	import EvidenceNoteLinks from '#lib/components/EvidenceNoteLinks.svelte';
 	import NutrientBars from '#lib/components/NutrientBars.svelte';
 	import ScoreCard from '#lib/components/ScoreCard.svelte';
-	import type { Complement, Food, FoodProvenance, NutrientAmount, Phytate, Score } from '#lib/types.ts';
+	import type {
+		Complement,
+		EvidenceNoteSummary,
+		Food,
+		FoodProvenance,
+		NutrientAmount,
+		Phytate,
+		Score
+	} from '#lib/types.ts';
 
 	const foodId = Number(page.params.id);
 
@@ -18,12 +27,19 @@
 	let nutrients: NutrientAmount[] = $state([]);
 	let provenance: FoodProvenance | null = $state(null);
 	let phytate: Phytate | null = $state(null);
+	// fetched separately and never mixed into the food's own data (evidence-
+	// tiers plan 2); any failure, including the feature being off, shows nothing
+	let evidenceNotes: EvidenceNoteSummary[] = $state([]);
 	let error: string | null = $state(null);
 	let loading = $state(true);
 
 	onMount(async () => {
 		try {
 			food = await api.getFood(foodId);
+			api
+				.listEvidenceNotesForFood(foodId)
+				.then((notes) => (evidenceNotes = notes))
+				.catch(() => (evidenceNotes = []));
 			const [diaas, pdcaas, nutrientResult, provenanceResult, phytateResult] = await Promise.allSettled([
 				food.digestibility_diaas
 					? api.scoreFood(foodId, 'diaas')
@@ -190,6 +206,8 @@
 			<p class="muted">No phytate data available for this food yet.</p>
 		</section>
 	{/if}
+
+	<EvidenceNoteLinks notes={evidenceNotes} />
 
 	{#if provenance}
 		<details class="provenance">
