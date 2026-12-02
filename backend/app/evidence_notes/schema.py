@@ -18,7 +18,9 @@ Front-matter fields (unknown keys are rejected, to catch typos):
     verdict_plain         2-4 plain-language sentences (required once published)
     tier                  established | emerging | speculative
     evidence_breakdown    list of {design, certainty, finding}; required once
-                          published. design: DESIGNS. certainty: GRADE's
+                          published. design: DESIGNS (a narrative_review
+                          counts as neither human evidence nor a
+                          synthesis for the tier check). certainty: GRADE's
                           high | moderate | low | very_low, or not_graded
     agreement             where expert bodies agree and disagree (required
                           once published)
@@ -68,7 +70,7 @@ NOTES_DIR = Path(__file__).resolve().parent / "notes"
 TIERS = ("established", "emerging", "speculative")
 STATUSES = ("draft", "published", "withdrawn")
 DESIGNS = (
-    "guideline", "systematic_review", "meta_analysis", "rct", "cohort", "case_control",
+    "guideline", "systematic_review", "meta_analysis", "narrative_review", "rct", "cohort", "case_control",
     "mechanistic", "animal", "in_vitro",
 )
 HUMAN_DESIGNS = frozenset({"guideline", "systematic_review", "meta_analysis", "rct", "cohort", "case_control"})
@@ -97,7 +99,7 @@ SOURCE_HOSTS = frozenset({
     "gov.uk", "nhs.uk", "nice.org.uk", "efsa.europa.eu", "europa.eu", "who.int", "cochranelibrary.com",
     "doi.org", "nih.gov", "ncbi.nlm.nih.gov", "pubmed.ncbi.nlm.nih.gov", "ods.od.nih.gov",
     "dietaryguidelines.gov", "nap.edu", "nationalacademies.org", "izincg.org", "fao.org",
-    "gradeworkinggroup.org",
+    "gradeworkinggroup.org", "academic.oup.com", "assets.publishing.service.gov.uk",
 })
 # Words the plan's UX rules keep out of titles (plan 7).
 TITLE_BANNED = ("myth", "debunked", "busted")
@@ -500,6 +502,13 @@ def parse_note(text: str, *, filename: str, today: date | None = None) -> tuple[
         c.problem("the Markdown body (the explanation) is required once published")
     if published and "TODO" in text:
         c.problem("a published note still contains TODO")
+    # The body is shown as plain paragraphs and "- " bullets (no HTML, no
+    # links: sources and further viewing carry the links), so a page can
+    # render it as text without any HTML injection risk.
+    if re.search(r"<[A-Za-z/!]", body):
+        c.problem("the body contains HTML; write plain paragraphs and '- ' bullets only")
+    if re.search(r"\]\(|https?://", body):
+        c.problem("the body contains a link; put links in sources or further_viewing")
 
     prose = " ".join([title, claim_statement, verdict, agreement, body]).lower()
     for word in WORDING_TO_RECONSIDER:

@@ -1096,3 +1096,35 @@ export const AMINO_ACID_LABELS: Record<keyof AminoAcidProfile, string> = {
 	tryptophan: 'Tryptophan',
 	valine: 'Valine'
 };
+
+/** GET /api/evidence-notes (routers/evidence.py). Published notes only. */
+export type EvidenceTier = 'established' | 'emerging' | 'speculative';
+
+export interface EvidenceNoteSummary {
+	slug: string;
+	title: string;
+	claim_statement: string;
+	tier: EvidenceTier;
+	specialist_reviewed: boolean;
+}
+
+export interface EvidenceNote extends EvidenceNoteSummary {
+	verdict_plain: string;
+	evidence_breakdown: { design: string; certainty: string; finding: string }[];
+	agreement: string;
+	known: string[];
+	not_known: string[];
+	populations: string[];
+	cost_level: 'low' | 'moderate' | 'higher';
+	cost_reason: string;
+	sources: { type: string; citation: string; url: string; accessed: string; used_for: string }[];
+	further_viewing: { title: string; url: string; creator: string }[];
+	body: string;
+	reviewer: string;
+	review_date: string | null;
+	next_review_date: string;
+	review_overdue: boolean;
+	specialist_reviewer_name: string | null;
+	specialist_reviewer_credential: string | null;
+	changelog: { date: string; change: string }[];
+}
