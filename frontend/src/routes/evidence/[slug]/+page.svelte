@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { api, HttpError } from '#lib/api.ts';
 	import EvidenceNote from '#lib/components/EvidenceNote.svelte';
@@ -12,15 +11,31 @@
 	let error: string | null = $state(null);
 	let loading = $state(true);
 
-	onMount(async () => {
-		try {
-			note = await api.getEvidenceNote(page.params.slug ?? '');
-		} catch (e) {
-			if (e instanceof HttpError && e.status === 404) notFound = true;
-			else error = e instanceof Error ? e.message : String(e);
-		} finally {
-			loading = false;
-		}
+	// SvelteKit reuses this component when only the slug changes, so load on
+	// every slug change (not onMount), reset the previous note's state, and
+	// ignore a response for a slug the visitor has already left.
+	$effect(() => {
+		const slug = page.params.slug ?? '';
+		let current = true;
+		note = null;
+		notFound = false;
+		error = null;
+		loading = true;
+		api.getEvidenceNote(slug)
+			.then((result) => {
+				if (current) note = result;
+			})
+			.catch((e) => {
+				if (!current) return;
+				if (e instanceof HttpError && e.status === 404) notFound = true;
+				else error = e instanceof Error ? e.message : String(e);
+			})
+			.finally(() => {
+				if (current) loading = false;
+			});
+		return () => {
+			current = false;
+		};
 	});
 </script>
 
