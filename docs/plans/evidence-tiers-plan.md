@@ -531,12 +531,20 @@ guesses are provisional until the review is done.
 | 9 | "Everyone should cut out gluten to feel better." | Established (coeliac disease) / Emerging–Speculative (non-coeliac sensitivity) | NICE coeliac disease guideline (NG20); reviews of non-coeliac gluten sensitivity RCTs | gluten flag (`dietary_tags.py`, oats counted as gluten per #138) |
 | 10 | "Certain 'longevity nutrients' (for example NAD precursors, spermidine, taurine) add years to your life." | Speculative | Human RCTs where they exist (likely small, biomarker endpoints); systematic reviews; clearly labelled animal studies | none (deliberately no gap, score or goal link) |
 
-Suggested first release (PR 2): **#1, #2, #4 and #5.** These are two
-straightforward Established notes, one mixed note that reuses the app's
-existing careful phytate framing, and the headline "influencer" claim.
-Each tests a different part of the template. #4's Established half is the
-only one tied to personal-surface data, and it is cited from published
-literature only.
+Suggested first release (PR 2): **#2, #3, #4 and #5.** These are two
+straightforward Established notes (fibre, salt), one mixed note that
+reuses the app's existing careful phytate framing, and the headline
+"influencer" claim. Each tests a different part of the template. #4's
+Established half is the only one tied to personal-surface data, and it is
+cited from published literature only.
+
+None of the four touches supplements, pregnancy, children or a medical
+condition, so §4.2 lets them publish with editorial sign-off, labelled as
+not specialist-reviewed. **#1 (vitamin D supplement) is held back**,
+although it is Established. It recommends a supplement, and §4.2 requires
+specialist sign-off for any supplement claim, whatever its tier. The same
+gate holds back #6 (omega-3 supplements) and #10 ("longevity nutrients",
+mostly sold as supplements).
 
 ---
 
@@ -611,8 +619,10 @@ literature only.
      prerendered from the files with no database.
    - An `EvidenceNote.svelte` component with tier badges and the
      not-medical-advice footer.
-   - Notes #1, #2, #4 and #5, after source review and editorial sign-off,
-     each labelled "not yet specialist-reviewed" unless one exists.
+   - Notes #2, #3, #4 and #5, after source review and editorial sign-off,
+     each labelled "not yet specialist-reviewed" unless one exists. None
+     of them touches supplements, pregnancy, children or a medical
+     condition, so none needs the §4.2 specialist gate.
    - A link from `/methodology#limitations`.
    - **Delivers value on its own.**
 3. **PR 3: read-only API** `GET /api/evidence-notes` and `/{slug}`.
@@ -627,9 +637,11 @@ literature only.
    - An "Under review" status and an "Updated on" line, driven by the
      changelog.
    - The CI staleness gate moves from warning to failure.
-6. **PR 6: remaining starter claims** (#3, #6–#10), batched 2–3 per PR,
-   each after source review. #6, #9 and #10 wait for specialist sign-off
-   if the owner adopts the §4.2 gates.
+6. **PR 6: remaining starter claims** (#1, #6–#10), batched 2–3 per PR,
+   each after source review. #1, #6 and #10 (supplements) and #9 (coeliac
+   disease, a medical condition) always wait for specialist sign-off under
+   §4.2. #7 and #8 are Emerging, so they also wait if the owner adopts
+   §4.2's recommended Emerging gate (open question 2).
 7. **PR 7 (optional): aggregate counters** (§8), only if open question 8
    is answered yes.
 8. **Later, only with a reviewer and legal advice:** further-viewing
