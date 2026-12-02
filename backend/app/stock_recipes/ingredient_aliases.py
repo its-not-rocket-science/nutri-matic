@@ -1031,12 +1031,16 @@ STATE_WORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
 )
 
 # State words that hold only for some foods, on top of STATE_WORDS. Chicken
-# breast's cooked anchor is grilled, so "grilled" or "roasted" picks it
-# (signed off 2026-11-30). Elsewhere the cooked anchor is boiled, so the
-# words stay unread: "potatoes, roasted" isn't boiled potatoes.
+# breast's cooked anchor is grilled, so "grilled", "roasted" or "baked"
+# (oven-cooked, like roasted) picks it (grilled/roasted signed off
+# 2026-11-30, baked 2026-12-02). Elsewhere the cooked anchor is boiled, so
+# the words stay unread: "potatoes, roasted" or "baked potatoes" isn't
+# boiled potatoes. "fried" and "poached" have no reviewed anchor for any
+# food (fried chicken absorbs fat; poaching is closest to SR's stewed or
+# braised rows), so they stay unread everywhere.
 STATE_EXTRA_WORDS: dict[str, dict[str, tuple[str, ...]]] = {
-    "chicken breast": {"cooked_boiled": ("grilled", "roasted")},
-    "chicken breasts": {"cooked_boiled": ("grilled", "roasted")},
+    "chicken breast": {"cooked_boiled": ("grilled", "roasted", "baked")},
+    "chicken breasts": {"cooked_boiled": ("grilled", "roasted", "baked")},
 }
 
 
