@@ -57,7 +57,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -235,9 +235,10 @@ def _add_months(d: date, months: int) -> date:
 class _Checker:
     """Reads one note's front-matter, recording problems as it goes."""
 
-    def __init__(self, label: str, data: dict):
+    def __init__(self, label: str, data: dict, today: date):
         self.label = label
         self.data = data
+        self.today = today
         self.problems: list[str] = []
         self.warnings: list[str] = []
 
@@ -264,20 +265,32 @@ class _Checker:
             return ""
         return text
 
-    def day(self, value, where: str, *, required: bool = True) -> date | None:
+    def day(self, value, where: str, *, required: bool = True, past: bool = False) -> date | None:
+        """`past=True` for a date recording something already done (a
+        sign-off, a vetting, an access): a future date there would let a
+        scheduled step count as a completed one."""
         if value is None or value == "":
             if required:
                 self.problem(f"{where} is required (YYYY-MM-DD)")
             return None
-        if isinstance(value, date):
-            return value
-        if isinstance(value, str) and _ISO_DATE.match(value.strip()):
+        parsed = None
+        # datetime subclasses date: an unquoted timestamp (2026-11-30T00:00:00Z)
+        # reads as a datetime, which isn't the YYYY-MM-DD form and can't be
+        # compared with a date
+        if isinstance(value, date) and not isinstance(value, datetime):
+            parsed = value
+        elif isinstance(value, str) and _ISO_DATE.match(value.strip()):
             try:
-                return date.fromisoformat(value.strip())
+                parsed = date.fromisoformat(value.strip())
             except ValueError:
                 pass
-        self.problem(f"{where} {value!r} is not a YYYY-MM-DD date")
-        return None
+        if parsed is None:
+            self.problem(f"{where} {value!r} is not a YYYY-MM-DD date")
+            return None
+        if past and parsed > self.today:
+            self.problem(f"{where} {parsed} is in the future; record it once it has happened")
+            return None
+        return parsed
 
     def text_list(self, value, where: str) -> tuple[str, ...]:
         if value is None:
@@ -324,7 +337,7 @@ def parse_note(text: str, *, filename: str, today: date | None = None) -> tuple[
         return None, [f"{label}: front-matter must be a mapping of fields"], []
     body = match.group(2).strip()
 
-    c = _Checker(label, data)
+    c = _Checker(label, data, today)
     unknown = sorted(set(data) - FIELDS)
     if unknown:
         c.problem(f"unknown fields: {', '.join(unknown)}")
@@ -393,7 +406,7 @@ def parse_note(text: str, *, filename: str, today: date | None = None) -> tuple[
             c.choice(item.get("type"), f"{where}.type", DESIGNS),
             c.text(item.get("citation"), f"{where}.citation"),
             url,
-            c.day(item.get("accessed"), f"{where}.accessed") or today,
+            c.day(item.get("accessed"), f"{where}.accessed", past=True) or today,
             c.text(item.get("used_for"), f"{where}.used_for"),
         ))
     if not sources:
@@ -414,7 +427,7 @@ def parse_note(text: str, *, filename: str, today: date | None = None) -> tuple[
             c.problem(f"{where}.url is also a source; further viewing is never evidence (plan 5.3)")
         viewing.append(FurtherViewing(
             c.text(item.get("title"), f"{where}.title"), url, c.text(item.get("creator"), f"{where}.creator"),
-            c.day(item.get("vetted_on"), f"{where}.vetted_on") or today,
+            c.day(item.get("vetted_on"), f"{where}.vetted_on", past=True) or today,
             c.text(item.get("vetted_by"), f"{where}.vetted_by"),
             c.text(item.get("vetting_notes"), f"{where}.vetting_notes"),
         ))
@@ -442,9 +455,7 @@ def parse_note(text: str, *, filename: str, today: date | None = None) -> tuple[
     pending = reviewer == PENDING_REVIEWER
     if pending and status != "draft":
         c.problem(f"reviewer is {PENDING_REVIEWER}; only a draft may be unsigned")
-    review_date = c.day(data.get("review_date"), "review_date", required=not pending)
-    if review_date and review_date > today:
-        c.problem(f"review_date {review_date} is in the future")
+    review_date = c.day(data.get("review_date"), "review_date", required=not pending, past=True)
     next_review = c.day(data.get("next_review_date"), "next_review_date")
     if review_date and next_review and tier:
         if next_review <= review_date:
@@ -471,7 +482,7 @@ def parse_note(text: str, *, filename: str, today: date | None = None) -> tuple[
             specialist = SpecialistReview(
                 c.text(raw_specialist.get("name"), "specialist_reviewer.name"),
                 c.text(raw_specialist.get("credential"), "specialist_reviewer.credential"),
-                c.day(raw_specialist.get("date"), "specialist_reviewer.date") or today,
+                c.day(raw_specialist.get("date"), "specialist_reviewer.date", past=True) or today,
             )
     needs_specialist = bool(sensitive) or cost_level == "higher"
     if published and needs_specialist and specialist is None:
@@ -482,9 +493,7 @@ def parse_note(text: str, *, filename: str, today: date | None = None) -> tuple[
 
     changelog: list[ChangelogEntry] = []
     for i, item in enumerate(c.records(data.get("changelog"), "changelog", ("date", "change"))):
-        when = c.day(item.get("date"), f"changelog[{i}].date")
-        if when and when > today:
-            c.problem(f"changelog[{i}].date {when} is in the future")
+        when = c.day(item.get("date"), f"changelog[{i}].date", past=True)
         changelog.append(ChangelogEntry(when or today, c.text(item.get("change"), f"changelog[{i}].change")))
 
     if published and not body:

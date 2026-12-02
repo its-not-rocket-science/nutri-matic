@@ -105,7 +105,6 @@ def test_a_complete_published_note_passes():
     ({"title": 2024}, "title must be text, not int"),
     ({"reviewer": "PENDING"}, "only a draft may be unsigned"),
     ({"review_date": "30/11/2026"}, "is not a YYYY-MM-DD date"),
-    ({"review_date": "2026-12-25"}, "review_date 2026-12-25 is in the future"),
     ({"next_review_date": "2026-11-01"}, "next_review_date must be after review_date"),
     ({"next_review_date": "2029-01-01"}, "more than 24 months after review_date"),
     ({"status": "withdrawn"}, "withdrawn_reason is required"),
@@ -205,6 +204,46 @@ def test_sensitive_or_higher_risk_notes_need_a_specialist_to_publish(change):
     signed = _with(**change, specialist_reviewer={"name": "A Name", "credential": "RD (HCPC)", "date": "2026-11-30"})
     assert _problems(signed) == []
     assert _problems(_with(**change, status="draft")) == []  # a draft may wait for one
+
+
+def test_a_future_specialist_sign_off_does_not_authorise_publishing():
+    # a scheduled review is not a completed one
+    data = _with(sensitive_topics=["supplements"],
+                 specialist_reviewer={"name": "A Name", "credential": "RD (HCPC)", "date": "2099-01-01"})
+    note, problems, _ = _parse(data)
+    assert note is None
+    assert any("specialist_reviewer.date 2099-01-01 is in the future" in p for p in problems)
+
+
+@pytest.mark.parametrize("data, field", [
+    (_with(review_date="2026-12-25", next_review_date="2027-12-25"), "review_date"),
+    (_with(further_viewing=[{**_viewing(), "vetted_on": "2027-01-01"}]), "further_viewing[0].vetted_on"),
+    (_with(changelog=[{"date": "2027-01-01", "change": "x"}]), "changelog[0].date"),
+])
+def test_dates_of_completed_steps_cannot_be_in_the_future(data, field):
+    assert any(f"{field} " in p and "is in the future" in p for p in _problems(data))
+
+
+def test_timestamps_are_rejected_and_every_other_problem_is_still_reported():
+    text = (
+        "---\n" + yaml.safe_dump(_with(not_known=[]), sort_keys=False)
+        .replace("review_date: '2026-11-30'", "review_date: 2026-11-30T00:00:00Z")
+        .replace("accessed: '2026-11-30'", "accessed: 2026-11-30 10:00:00")
+        + "---\n\nThe explanation.\n"
+    )
+    assert "review_date: 2026-11-30T00:00:00Z" in text and "accessed: 2026-11-30 10:00:00" in text
+    note, problems, _ = parse_note(text, filename="salt-and-blood-pressure.md", today=TODAY)
+    assert note is None
+    assert any(p.startswith("salt-and-blood-pressure.md: review_date ") and "not a YYYY-MM-DD date" in p
+               for p in problems)
+    assert any("sources[0].accessed" in p and "not a YYYY-MM-DD date" in p for p in problems)
+    assert any("not_known must list" in p for p in problems)
+
+
+def test_a_source_accessed_in_the_future_is_rejected():
+    data = _valid()
+    data["sources"][0]["accessed"] = "2027-01-01"
+    assert any("sources[0].accessed 2027-01-01 is in the future" in p for p in _problems(data))
 
 
 def test_a_review_falling_due_warns_then_fails_after_six_months():
