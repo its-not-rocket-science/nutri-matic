@@ -25,6 +25,7 @@ def test_a_raw_chicken_breast_weighs_150_g(name):
     ("chicken breasts", "grilled"),
     ("chicken breasts", "roasted"),
     ("grilled chicken breasts", None),
+    ("chicken breasts", "baked"),
 ])
 def test_a_cooked_chicken_breast_count_uses_the_cooked_yield(name, note):
     result = convert(2, None, name, note)
@@ -46,6 +47,9 @@ def test_a_cooked_chicken_breast_count_uses_the_cooked_yield(name, note):
     ("small chicken breasts", "roasted"),
     ("large chicken breasts", "cooked"),
     ("large chicken breasts", None),
+    ("chicken breasts", "baked"),
+    ("chicken breasts", "fried"),
+    ("chicken breasts", "poached"),
 ])
 def test_the_weight_and_the_matched_food_agree_on_cooked(name, note):
     # A cooked weight only with the cooked food row, a raw weight only with

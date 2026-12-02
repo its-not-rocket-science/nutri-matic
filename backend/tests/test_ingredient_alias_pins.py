@@ -217,6 +217,13 @@ def test_state_pins_are_reviewed_anchors_and_include_the_default():
     ("potatoes", "roasted", None),  # the cooked potato anchor is boiled
     ("roasted potatoes", None, None),
     ("rice", "grilled", None),
+    ("chicken breasts", "baked", "cooked_boiled"),
+    ("baked chicken breast", None, "cooked_boiled"),
+    ("potatoes", "baked", None),  # the cooked potato anchor is boiled
+    ("baked potatoes", None, None),
+    ("chicken breasts", "fried", None),  # no reviewed fried anchor
+    ("chicken breasts", "poached", None),  # no reviewed poached anchor
+    ("baked beans", None, None),  # a food name, not a cooking method
     # size words don't change the food, so they don't stop the state
     ("large chicken breasts", "grilled", "cooked_boiled"),
     ("small chicken breasts", "cooked", "cooked_boiled"),
