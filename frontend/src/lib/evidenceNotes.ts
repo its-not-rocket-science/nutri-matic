@@ -1,0 +1,69 @@
+import type { EvidenceTier } from './types';
+
+/** Tier wording from docs/plans/evidence-tiers-plan.md section 7. Always
+ * shown as words, never colour alone. */
+export const TIER_LABELS: Record<EvidenceTier, { label: string; description: string }> = {
+	established: { label: 'Established', description: 'Backed by UK or international dietary guidelines.' },
+	emerging: { label: 'Emerging', description: 'Promising evidence in people, but not settled.' },
+	speculative: {
+		label: 'Speculative',
+		description: 'Early research, mostly in cells, animals or small studies. Not ready to act on.'
+	}
+};
+
+export const DESIGN_LABELS: Record<string, string> = {
+	guideline: 'Guideline',
+	systematic_review: 'Systematic review',
+	meta_analysis: 'Meta-analysis',
+	narrative_review: 'Review',
+	rct: 'Randomised trials',
+	cohort: 'Cohort studies',
+	case_control: 'Case-control studies',
+	mechanistic: 'Mechanistic studies',
+	animal: 'Animal studies',
+	in_vitro: 'Lab (cell) studies'
+};
+
+export const NOT_MEDICAL_ADVICE =
+	'General information about what research shows. Not medical advice, and not a substitute for advice from a health professional who knows your situation.';
+
+export const NOT_SPECIALIST_REVIEWED = 'Not yet reviewed by a registered dietitian or nutritionist.';
+
+/** The absence rule (plan 7): no note never means safe or debunked. */
+export const ABSENCE_RULE =
+	"If a food, nutrient or claim has no evidence note, it means we haven't reviewed it yet. It doesn't mean it's safe, unsafe, true or false.";
+
+export type BodyBlock = { kind: 'paragraph'; text: string } | { kind: 'list'; items: string[] };
+
+/** Splits a note body into paragraphs and "- " bullet lists. The backend
+ * validator rejects HTML and links in bodies, and pages render these blocks
+ * as text, so nothing here is ever treated as markup. */
+export function bodyBlocks(body: string): BodyBlock[] {
+	const blocks: BodyBlock[] = [];
+	for (const chunk of body.replace(/\r\n/g, '\n').split(/\n\s*\n/)) {
+		const lines = chunk.split('\n').map((l) => l.trim()).filter(Boolean);
+		if (lines.length === 0) continue;
+		let paragraph: string[] = [];
+		let items: string[] = [];
+		const flushParagraph = () => {
+			if (paragraph.length) blocks.push({ kind: 'paragraph', text: paragraph.join(' ') });
+			paragraph = [];
+		};
+		const flushList = () => {
+			if (items.length) blocks.push({ kind: 'list', items });
+			items = [];
+		};
+		for (const line of lines) {
+			if (line.startsWith('- ')) {
+				flushParagraph();
+				items.push(line.slice(2).trim());
+			} else {
+				flushList();
+				paragraph.push(line);
+			}
+		}
+		flushParagraph();
+		flushList();
+	}
+	return blocks;
+}

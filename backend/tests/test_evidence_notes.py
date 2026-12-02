@@ -145,7 +145,7 @@ def test_creators_and_media_are_never_a_source(url):
 
 def test_a_source_outside_the_usual_domains_only_warns():
     data = _valid()
-    data["sources"][0]["url"] = "https://academic.oup.com/ajcn/article/1"
+    data["sources"][0]["url"] = "https://www.example-journal.org/article/1"
     note, problems, warnings = _parse(data)
     assert problems == [] and any("outside the usual primary-source domains" in w for w in warnings)
 
@@ -270,6 +270,20 @@ def test_a_draft_may_be_unsigned_and_unfinished():
     assert _problems(draft, body="TODO") == []
 
 
+@pytest.mark.parametrize("body, expected", [
+    ("Some <b>bold</b> text.", "contains HTML"),
+    ("<script>alert(1)</script>", "contains HTML"),
+    ("See [the report](https://www.gov.uk/x).", "contains a link"),
+    ("See https://www.gov.uk/x for more.", "contains a link"),
+])
+def test_the_body_is_plain_text_without_html_or_links(body, expected):
+    assert any(expected in p for p in _problems(_valid(), body=body))
+
+
+def test_a_plain_body_with_paragraphs_and_bullets_passes():
+    assert _problems(_valid(), body="A paragraph.\n\n- A bullet.\n- Another, with 3 < 4 maths.") == []
+
+
 def test_overclaiming_words_warn():
     _, problems, warnings = _parse(_with(verdict_plain="It is proven that salt cures nothing."))
     assert problems == [] and any("'proven'" in w for w in warnings)
@@ -324,9 +338,9 @@ NEVER_IMPORT = [
     "routers/public_api.py",
 ] + sorted(p.name for p in APP.glob("recommend_*.py"))
 
-# Modules allowed to import evidence notes. Empty in PR 1: nothing serves
-# a note yet. A later PR adds its own read-only router here, deliberately.
-ALLOWED_IMPORTERS: set[str] = set()
+# Modules allowed to import evidence notes: only the read-only router that
+# serves published notes (PR 2). Adding one is a deliberate decision.
+ALLOWED_IMPORTERS: set[str] = {"routers/evidence.py"}
 
 
 def _imports_evidence_notes(path: Path) -> bool:

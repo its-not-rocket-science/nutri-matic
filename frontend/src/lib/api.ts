@@ -21,6 +21,8 @@ import type {
 	DietaryConstraint,
 	DietaryConstraintCreate,
 	DietaryVocabulary,
+	EvidenceNote,
+	EvidenceNoteSummary,
 	FilterKeysResponse,
 	FilterScope,
 	Food,
@@ -216,6 +218,9 @@ export const api = {
 	getNutrients: (id: number) => request<NutrientAmount[]>(`/api/foods/${id}/nutrients`),
 	getFoodProvenance: (id: number) => request<FoodProvenance>(`/api/foods/${id}/provenance`),
 	getPhytate: (id: number) => request<Phytate>(`/api/foods/${id}/phytate`),
+	listEvidenceNotes: () => request<EvidenceNoteSummary[]>('/api/evidence-notes'),
+	getEvidenceNote: (slug: string) =>
+		request<EvidenceNote>(`/api/evidence-notes/${encodeURIComponent(slug)}`),
 
 	register: (email: string, password: string) =>
 		request<TokenResponse>('/api/auth/register', { method: 'POST', body: JSON.stringify({ email, password }) }),

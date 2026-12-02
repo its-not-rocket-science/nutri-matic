@@ -15,6 +15,7 @@ from .routers import (
     diary,
     diary_meal_templates,
     entitlements,
+    evidence,
     food_prices,
     foods,
     health,
@@ -160,3 +161,4 @@ app.include_router(public_api.router)
 app.include_router(clinician.router)
 app.include_router(recommendations.router)
 app.include_router(health.router)
+app.include_router(evidence.router)
