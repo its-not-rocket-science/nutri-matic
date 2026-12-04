@@ -43,6 +43,7 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..evidence_notes.schema import NOTES_DIR, EvidenceNote, EvidenceNoteError, load_dir
+from ..evidence_notes.version import EVIDENCE_NOTES_VERSION
 from ..models import CanonicalFood, CanonicalMember
 
 logger = logging.getLogger(__name__)
@@ -133,6 +134,9 @@ class EvidenceNoteSummaryOut(BaseModel):
 
 class EvidenceNoteOut(EvidenceNoteSummaryOut):
     status: Literal["published"] = "published"
+    # bumps whenever a tier, verdict or status readers see changes
+    # (evidence_notes/version.py), like methodology_version elsewhere
+    evidence_notes_version: str = EVIDENCE_NOTES_VERSION
     verdict_plain: str
     evidence_breakdown: list[EvidenceItemOut]
     agreement: str
@@ -161,6 +165,7 @@ class WithdrawnEvidenceNoteOut(BaseModel):
     verdict, tier or sources), so none of it can still be relied on."""
 
     status: Literal["withdrawn"] = "withdrawn"
+    evidence_notes_version: str = EVIDENCE_NOTES_VERSION
     slug: str
     title: str
     withdrawn_on: date

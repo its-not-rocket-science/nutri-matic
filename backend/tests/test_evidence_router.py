@@ -7,6 +7,7 @@ import pytest
 import yaml
 from fastapi.testclient import TestClient
 
+from app.evidence_notes.version import EVIDENCE_NOTES_VERSION
 from app.main import app
 from app.routers import evidence
 
@@ -89,7 +90,8 @@ def test_a_withdrawn_note_serves_only_its_title_date_and_reason(notes_dir, enabl
     assert res.status_code == 200
     # nothing of the withdrawn content: no verdict, tier, sources or body
     assert res.json() == {
-        "status": "withdrawn", "slug": "old", "title": '"A claim about old"',
+        "status": "withdrawn", "evidence_notes_version": EVIDENCE_NOTES_VERSION, "slug": "old",
+        "title": '"A claim about old"',
         "withdrawn_on": "2026-12-01", "withdrawn_reason": "Superseded.",
     }
 
@@ -99,8 +101,10 @@ def test_a_withdrawn_note_is_404_while_the_flag_is_off(notes_dir, monkeypatch):
     assert client.get("/api/evidence-notes/old").status_code == 404
 
 
-def test_a_published_note_says_it_is_published(notes_dir, enabled):
-    assert client.get("/api/evidence-notes/salt").json()["status"] == "published"
+def test_a_published_note_says_it_is_published_and_which_version(notes_dir, enabled):
+    body = client.get("/api/evidence-notes/salt").json()
+    assert body["status"] == "published"
+    assert body["evidence_notes_version"] == EVIDENCE_NOTES_VERSION
 
 
 def test_a_published_note_is_served_in_full(notes_dir, enabled):
