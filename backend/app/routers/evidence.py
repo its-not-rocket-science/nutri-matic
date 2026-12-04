@@ -13,6 +13,16 @@ This is the only module outside app/evidence_notes allowed to import it
 gap analysis, scores or recommendations. It reads the canonical-food
 tables only to find which notes relate to a food (`/for-food/{id}`);
 food responses themselves never carry notes.
+
+Staleness (plan 4.3, PR 5). Files load with the date rules relaxed, so a
+note falling due on a live server can't make the others fail closed;
+each request then judges every note against today's date:
+
+- review due: served, with `review_overdue` for the page's notice;
+- under review: served, with `under_review` for the page's notice;
+- either of those: dropped from food-page links;
+- more than OVERDUE_FAIL_DAYS overdue: not served at all (CI would have
+  failed the build long before; this covers a server that outlives it).
 """
 
 from __future__ import annotations
@@ -41,20 +51,40 @@ NOTES_PATH: Path = NOTES_DIR
 NOT_AVAILABLE = "Evidence notes are not available."
 
 
+def _today() -> date:
+    """The date review staleness is judged against (patched in tests)."""
+    return date.today()
+
+
 def notes_enabled() -> bool:
     return os.environ.get(ENABLED_ENV_VAR, "").strip().lower() in ("1", "true")
 
 
 @lru_cache(maxsize=1)
-def _published() -> dict[str, EvidenceNote]:
+def _loaded() -> dict[str, EvidenceNote]:
     """Published notes, loaded once per process. Invalid files fail closed:
-    nothing is served and the problem is logged (CI should have caught it)."""
+    nothing is served and the problem is logged (CI should have caught it).
+    Review dates are judged per request in `_published`, not here."""
     try:
-        result = load_dir(NOTES_PATH)
+        result = load_dir(NOTES_PATH, strict_review_dates=False)
     except EvidenceNoteError as e:
         logger.error("evidence_notes_invalid: %s", e)
         return {}
     return {n.slug: n for n in result.published()}
+
+
+def _published() -> dict[str, EvidenceNote]:
+    """The notes servable today: published, and not so long overdue for
+    review that they must not be shown (plan 4.3)."""
+    today = _today()
+    servable = {}
+    for slug, note in _loaded().items():
+        if note.review_expired(today):
+            logger.warning("evidence_note_review_expired: %s due %s", slug, note.next_review_date)
+        else:
+            servable[slug] = note
+    return servable
+
 
 
 class EvidenceItemOut(BaseModel):
@@ -80,6 +110,12 @@ class FurtherViewingOut(BaseModel):
 class ChangelogOut(BaseModel):
     date: date
     change: str
+    substantive: bool
+
+
+class UnderReviewOut(BaseModel):
+    since: date
+    reason: str
 
 
 class EvidenceNoteSummaryOut(BaseModel):
@@ -88,6 +124,8 @@ class EvidenceNoteSummaryOut(BaseModel):
     claim_statement: str
     tier: str
     specialist_reviewed: bool
+    review_overdue: bool
+    under_review: bool
 
 
 class EvidenceNoteOut(EvidenceNoteSummaryOut):
@@ -105,7 +143,9 @@ class EvidenceNoteOut(EvidenceNoteSummaryOut):
     reviewer: str
     review_date: date | None
     next_review_date: date
-    review_overdue: bool
+    under_review_since: date | None
+    under_review_reason: str | None
+    updated_on: date | None
     specialist_reviewer_name: str | None
     specialist_reviewer_credential: str | None
     changelog: list[ChangelogOut]
@@ -115,7 +155,14 @@ def _summary(note: EvidenceNote) -> EvidenceNoteSummaryOut:
     return EvidenceNoteSummaryOut(
         slug=note.slug, title=note.title, claim_statement=note.claim_statement, tier=note.tier,
         specialist_reviewed=note.specialist_reviewer is not None,
+        review_overdue=note.days_overdue(_today()) > 0, under_review=note.under_review is not None,
     )
+
+
+def _stale(note: EvidenceNote) -> bool:
+    """Overdue or under review: still readable on its own page, but not
+    put in front of people from a food page (plan 4.3)."""
+    return note.under_review is not None or note.days_overdue(_today()) > 0
 
 
 def _require_enabled() -> dict[str, EvidenceNote]:
@@ -152,12 +199,13 @@ def evidence_notes_for_food(food_id: int, db: Session = Depends(get_db)):
     """Published notes whose `related.canonical_foods` include one of this
     food's canonical foods. Linked by curated canonical food only, never by
     nutrient: every food has sodium and fat, so a nutrient link would put
-    the same notes on every page. An unknown food simply has none."""
+    the same notes on every page. An unknown food simply has none. Notes
+    that are overdue for review or under review are left out."""
     notes = _require_enabled()
     if not notes:
         return []
     keys = _canonical_keys_for_food(db, food_id)
-    related = [n for n in notes.values() if keys & set(n.related_canonical_foods)]
+    related = [n for n in notes.values() if keys & set(n.related_canonical_foods) and not _stale(n)]
     return [_summary(n) for n in sorted(related, key=lambda n: (_TIER_ORDER[n.tier], n.title.lower()))]
 
 
@@ -167,6 +215,7 @@ def get_evidence_note(slug: str):
     if note is None:
         raise HTTPException(status_code=404, detail="No published evidence note with that name.")
     specialist = note.specialist_reviewer
+    under_review = note.under_review
     return EvidenceNoteOut(
         **_summary(note).model_dump(),
         verdict_plain=note.verdict_plain,
@@ -178,8 +227,11 @@ def get_evidence_note(slug: str):
                  for s in note.sources],
         further_viewing=[FurtherViewingOut(title=f.title, url=f.url, creator=f.creator) for f in note.further_viewing],
         body=note.body, reviewer=note.reviewer, review_date=note.review_date,
-        next_review_date=note.next_review_date, review_overdue=note.next_review_date < date.today(),
+        next_review_date=note.next_review_date,
+        under_review_since=under_review.since if under_review else None,
+        under_review_reason=under_review.reason if under_review else None,
+        updated_on=note.updated_on,
         specialist_reviewer_name=specialist.name if specialist else None,
         specialist_reviewer_credential=specialist.credential if specialist else None,
-        changelog=[ChangelogOut(date=c.date, change=c.change) for c in note.changelog],
+        changelog=[ChangelogOut(date=c.date, change=c.change, substantive=c.substantive) for c in note.changelog],
     )

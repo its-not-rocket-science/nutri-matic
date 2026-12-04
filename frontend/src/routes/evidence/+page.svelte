@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { api, HttpError } from '#lib/api.ts';
 	import EvidenceTierBadge from '#lib/components/EvidenceTierBadge.svelte';
-	import { ABSENCE_RULE, NOT_MEDICAL_ADVICE, NOT_SPECIALIST_REVIEWED } from '#lib/evidenceNotes.ts';
+	import { ABSENCE_RULE, NOT_MEDICAL_ADVICE, NOT_SPECIALIST_REVIEWED, reviewStatusLabel } from '#lib/evidenceNotes.ts';
 	import type { EvidenceNoteSummary } from '#lib/types.ts';
 
 	/** Evidence notes index (evidence-tiers plan, PR 2). Public, and behind
@@ -52,6 +52,7 @@
 				<span class="claim-label">Claim:</span>
 				<a href="/evidence/{note.slug}">{note.title}</a>
 				<EvidenceTierBadge tier={note.tier} />
+				{#if reviewStatusLabel(note)}<span class="review-status">{reviewStatusLabel(note)}</span>{/if}
 				{#if !note.specialist_reviewed}<span class="muted">{NOT_SPECIALIST_REVIEWED}</span>{/if}
 			</li>
 		{/each}
@@ -77,6 +78,11 @@
 	}
 	.notes a {
 		margin-right: var(--space-2);
+	}
+	.review-status {
+		margin-left: var(--space-2);
+		font-size: var(--font-size-sm);
+		font-weight: 600;
 	}
 	.claim-label {
 		font-size: var(--font-size-sm);

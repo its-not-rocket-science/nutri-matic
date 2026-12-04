@@ -71,9 +71,11 @@ def _valid() -> dict:
     }
 
 
-def _parse(data: dict, *, body: str = "The explanation.", filename: str | None = None, today: date = TODAY):
+def _parse(data: dict, *, body: str = "The explanation.", filename: str | None = None, today: date = TODAY,
+           strict_review_dates: bool = True):
     text = "---\n" + yaml.safe_dump(data, sort_keys=False, allow_unicode=True) + "---\n\n" + body + "\n"
-    return parse_note(text, filename=filename or f"{data.get('slug', 'x')}.md", today=today)
+    return parse_note(text, filename=filename or f"{data.get('slug', 'x')}.md", today=today,
+                      strict_review_dates=strict_review_dates)
 
 
 def _problems(data: dict, **kwargs) -> list[str]:
@@ -246,11 +248,62 @@ def test_a_source_accessed_in_the_future_is_rejected():
     assert any("sources[0].accessed 2027-01-01 is in the future" in p for p in _problems(data))
 
 
-def test_a_review_falling_due_warns_then_fails_after_six_months():
+def test_a_published_note_past_its_review_date_fails():
     data = _with(next_review_date="2027-06-01")
+    assert _problems(data, today=date(2027, 6, 1)) == []
+    problems = _problems(data, today=date(2027, 6, 2))
+    assert any("review overdue since 2027-06-01" in p and "under_review" in p for p in problems)
+
+
+def test_under_review_lets_an_overdue_note_pass_for_six_months():
+    data = _with(next_review_date="2027-06-01",
+                 under_review={"since": "2027-06-01", "reason": "Its review fell due."})
     note, problems, warnings = _parse(data, today=date(2027, 7, 1))
-    assert problems == [] and any("review overdue since 2027-06-01" in w for w in warnings)
+    assert problems == [] and any("under review since 2027-06-01" in w for w in warnings)
+    assert note.under_review == schema.UnderReview(date(2027, 6, 1), "Its review fell due.")
     assert any("review overdue by" in p for p in _problems(data, today=date(2028, 1, 1)))
+
+
+def test_the_running_app_only_warns_about_review_dates():
+    # so one stale note can't make every note fail closed on a live server
+    data = _with(next_review_date="2027-06-01")
+    for today in (date(2027, 7, 1), date(2028, 1, 1)):
+        note, problems, warnings = _parse(data, today=today, strict_review_dates=False)
+        assert problems == [] and note is not None and warnings
+    assert note.review_expired(date(2028, 1, 1)) and not note.review_expired(date(2027, 7, 1))
+    assert note.days_overdue(date(2027, 5, 1)) == 0 and note.days_overdue(date(2027, 6, 3)) == 2
+
+
+@pytest.mark.parametrize("under_review, expected", [
+    ({"since": "2026-12-01"}, "under_review.reason is required"),
+    ({"since": "2027-01-01", "reason": "x"}, "under_review.since 2027-01-01 is in the future"),
+    ({"since": "2026-12-01", "reason": "x", "by": "me"}, "under_review has unknown keys: by"),
+    ("yes", "under_review must be null or a mapping"),
+])
+def test_under_review_rules(under_review, expected):
+    assert any(expected in p for p in _problems(_with(under_review=under_review)))
+
+
+@pytest.mark.parametrize("status, extra", [
+    ("draft", {"reviewer": "PENDING", "review_date": ""}),
+    ("withdrawn", {"withdrawn_reason": "Superseded."}),
+])
+def test_only_a_published_note_can_be_under_review(status, extra):
+    data = _with(status=status, under_review={"since": "2026-12-01", "reason": "x"}, **extra)
+    assert any("under_review is only for a published note" in p for p in _problems(data))
+
+
+def test_updated_on_is_the_latest_substantive_change():
+    data = _with(changelog=[
+        {"date": "2026-11-30", "change": "First published."},
+        {"date": "2026-12-01", "change": "Corrected the salt target, because it was misread.", "substantive": True},
+        {"date": "2026-12-02", "change": "Fixed a typo."},
+    ])
+    note, problems, _ = _parse(data)
+    assert problems == [] and note.updated_on == date(2026, 12, 1)
+    assert _parse(_valid())[0].updated_on is None
+    assert any("changelog[0].substantive must be true or false" in p
+               for p in _problems(_with(changelog=[{"date": "2026-11-30", "change": "x", "substantive": "yes"}])))
 
 
 def test_an_overdue_draft_or_withdrawn_note_does_not_fail():
@@ -323,7 +376,7 @@ def _numeric(tp) -> bool:
 
 def test_a_note_has_no_numeric_field_a_calculation_could_use():
     classes = [schema.EvidenceNote, schema.Source, schema.FurtherViewing, schema.EvidenceItem,
-               schema.SpecialistReview, schema.ChangelogEntry]
+               schema.SpecialistReview, schema.ChangelogEntry, schema.UnderReview]
     numeric = [f"{c.__name__}.{f.name}" for c in classes for f in dataclasses.fields(c) if _numeric(f.type)]
     assert numeric == []
 

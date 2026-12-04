@@ -33,6 +33,14 @@ export const NOT_SPECIALIST_REVIEWED = 'Not yet reviewed by a registered dietiti
 export const ABSENCE_RULE =
 	"If a food, nutrient or claim has no evidence note, it means we haven't reviewed it yet. It doesn't mean it's safe, unsafe, true or false.";
 
+/** Short staleness label for lists of notes (plan 4.3), or null when the
+ * note is current. Under review wins: it says someone is already on it. */
+export function reviewStatusLabel(note: { review_overdue: boolean; under_review: boolean }): string | null {
+	if (note.under_review) return 'Under review';
+	if (note.review_overdue) return 'Review overdue';
+	return null;
+}
+
 export type BodyBlock = { kind: 'paragraph'; text: string } | { kind: 'list'; items: string[] };
 
 /** Splits a note body into paragraphs and "- " bullet lists. The backend

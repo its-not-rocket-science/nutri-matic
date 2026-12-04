@@ -1106,6 +1106,10 @@ export interface EvidenceNoteSummary {
 	claim_statement: string;
 	tier: EvidenceTier;
 	specialist_reviewed: boolean;
+	/** Past its next_review_date (plan 4.3). */
+	review_overdue: boolean;
+	/** A re-review is under way (plan 4.3). */
+	under_review: boolean;
 }
 
 export interface EvidenceNote extends EvidenceNoteSummary {
@@ -1123,8 +1127,11 @@ export interface EvidenceNote extends EvidenceNoteSummary {
 	reviewer: string;
 	review_date: string | null;
 	next_review_date: string;
-	review_overdue: boolean;
+	under_review_since: string | null;
+	under_review_reason: string | null;
+	/** Date of the latest substantive change, from the changelog. */
+	updated_on: string | null;
 	specialist_reviewer_name: string | null;
 	specialist_reviewer_credential: string | null;
-	changelog: { date: string; change: string }[];
+	changelog: { date: string; change: string; substantive: boolean }[];
 }

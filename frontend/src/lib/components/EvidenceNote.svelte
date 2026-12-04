@@ -21,6 +21,17 @@
 		<h1>{note.title}</h1>
 		<p class="tier-line"><EvidenceTierBadge tier={note.tier} showDescription /></p>
 		<p class="claim">{note.claim_statement}</p>
+		{#if note.updated_on}<p class="muted">Updated on {formatDate(note.updated_on)}.</p>{/if}
+		{#if note.under_review_since}
+			<p class="notice">
+				<strong>Under review</strong> since {formatDate(note.under_review_since)}. {note.under_review_reason}
+				This note may change.
+			</p>
+		{:else if note.review_overdue}
+			<p class="notice">
+				<strong>Review overdue</strong> since {formatDate(note.next_review_date)}. This note may be out of date.
+			</p>
+		{/if}
 	</header>
 
 	<section>
@@ -116,7 +127,7 @@
 			{/if}
 		</p>
 		{#if note.review_overdue}
-			<p class="overdue">Review overdue since {formatDate(note.next_review_date)}.</p>
+			<p>Review was due by {formatDate(note.next_review_date)}.</p>
 		{:else}
 			<p class="muted">Next review due by {formatDate(note.next_review_date)}.</p>
 		{/if}
@@ -169,9 +180,10 @@
 		padding-top: var(--space-3);
 		font-size: var(--font-size-sm);
 	}
-	.overdue {
-		color: var(--color-warning);
-		font-weight: 600;
+	.notice {
+		border-left: 3px solid var(--color-warning);
+		padding: var(--space-2) var(--space-3);
+		margin: var(--space-3) 0;
 	}
 	.disclaimer {
 		margin-top: var(--space-3);
