@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bodyBlocks, TIER_LABELS } from './evidenceNotes';
+import { bodyBlocks, reviewStatusLabel, TIER_LABELS } from './evidenceNotes';
 
 describe('bodyBlocks', () => {
 	it('joins wrapped lines into paragraphs split by blank lines', () => {
@@ -26,6 +26,21 @@ describe('bodyBlocks', () => {
 
 	it('keeps markup-looking text as plain text', () => {
 		expect(bodyBlocks('3 < 4 and <b>')).toEqual([{ kind: 'paragraph', text: '3 < 4 and <b>' }]);
+	});
+});
+
+describe('reviewStatusLabel', () => {
+	it('is null for a current note', () => {
+		expect(reviewStatusLabel({ review_overdue: false, under_review: false })).toBeNull();
+	});
+
+	it('flags an overdue note', () => {
+		expect(reviewStatusLabel({ review_overdue: true, under_review: false })).toBe('Review overdue');
+	});
+
+	it('prefers "Under review" when a re-review is under way', () => {
+		expect(reviewStatusLabel({ review_overdue: true, under_review: true })).toBe('Under review');
+		expect(reviewStatusLabel({ review_overdue: false, under_review: true })).toBe('Under review');
 	});
 });
 

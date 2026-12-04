@@ -25,7 +25,22 @@ Before publishing a note (`status: published`):
   (plan 4.2).
 - Set `next_review_date`: at most 24 months for established notes, and
   12 for emerging or speculative ones.
-- Record corrections in `changelog`, with the date and the reason.
+- Record corrections in `changelog`, with the date and the reason. Mark
+  a correction, or a change of verdict or tier, `substantive: true`: the
+  latest one shows on the page as "Updated on".
+
+When a published note's review falls due, or new evidence comes out
+(plan 4.3):
+
+- Re-review it and move `review_date` and `next_review_date` on, or
+- while the re-review is under way, add
+  `under_review: {since: YYYY-MM-DD, reason: "..."}`. The page then says
+  "Under review", and the note drops out of food-page links. Remove it
+  once re-reviewed.
+- CI fails on a published note past its `next_review_date` without
+  `under_review`, and on any published note more than 6 months overdue:
+  re-review it or set `status: withdrawn`. The running app stops serving
+  a note more than 6 months overdue.
 
 Published notes are served read-only by `app/routers/evidence.py` at
 `/api/evidence-notes`, and shown at `/evidence`. The API returns 404

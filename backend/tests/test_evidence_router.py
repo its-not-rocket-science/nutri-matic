@@ -43,9 +43,9 @@ def notes_dir(tmp_path, monkeypatch):
     (tmp_path / "old.md").write_text(_note("old", status="withdrawn", withdrawn_reason="Superseded."),
                                      encoding="utf-8")
     monkeypatch.setattr(evidence, "NOTES_PATH", tmp_path)
-    evidence._published.cache_clear()
+    evidence._loaded.cache_clear()
     yield tmp_path
-    evidence._published.cache_clear()
+    evidence._loaded.cache_clear()
 
 
 @pytest.fixture
@@ -74,7 +74,7 @@ def test_only_published_notes_are_listed(notes_dir, enabled):
     assert [n["slug"] for n in res.json()] == ["salt"]
     assert res.json()[0] == {
         "slug": "salt", "title": '"A claim about salt"', "claim_statement": "A neutral statement.",
-        "tier": "established", "specialist_reviewed": False,
+        "tier": "established", "specialist_reviewed": False, "review_overdue": False, "under_review": False,
     }
 
 
@@ -90,13 +90,68 @@ def test_a_published_note_is_served_in_full(notes_dir, enabled):
     assert body["sources"][0]["url"] == "https://www.gov.uk/x"
     assert body["further_viewing"] == []
     assert body["specialist_reviewed"] is False and body["specialist_reviewer_name"] is None
-    assert body["review_overdue"] is False
+    assert body["review_overdue"] is False and body["under_review"] is False
+    assert body["under_review_since"] is None and body["updated_on"] is None
     assert body["body"] == "The explanation."
+
+
+# --- staleness (PR 5) ---------------------------------------------------------
+
+from datetime import date
+
+
+@pytest.fixture
+def clock(monkeypatch):
+    def set_today(d: date):
+        monkeypatch.setattr(evidence, "_today", lambda: d)
+    return set_today
+
+
+def _write(notes_dir, slug, **changes):
+    (notes_dir / f"{slug}.md").write_text(_note(slug, **changes), encoding="utf-8")
+    evidence._loaded.cache_clear()
+
+
+def test_an_overdue_note_is_still_served_with_its_notice(notes_dir, enabled, clock):
+    clock(date(2028, 12, 1))
+    body = client.get("/api/evidence-notes/salt").json()
+    assert body["review_overdue"] is True and body["next_review_date"] == "2028-11-30"
+    assert client.get("/api/evidence-notes").json()[0]["review_overdue"] is True
+
+
+def test_a_note_too_long_overdue_is_hidden_without_hiding_the_others(notes_dir, enabled, clock):
+    # sugar is due 2027-06-01; 183 days later is 2027-12-01. Files load once,
+    # but each request judges them against that day
+    _write(notes_dir, "sugar", next_review_date="2027-06-01")
+    clock(date(2027, 12, 1))
+    assert {n["slug"] for n in client.get("/api/evidence-notes").json()} == {"salt", "sugar"}
+    clock(date(2027, 12, 2))
+    assert [n["slug"] for n in client.get("/api/evidence-notes").json()] == ["salt"]
+    assert client.get("/api/evidence-notes/sugar").status_code == 404
+    assert client.get("/api/evidence-notes/salt").status_code == 200
+
+
+def test_a_note_under_review_shows_since_when_and_why(notes_dir, enabled):
+    _write(notes_dir, "salt", under_review={"since": "2026-12-01", "reason": "A new SACN report was published."})
+    body = client.get("/api/evidence-notes/salt").json()
+    assert body["under_review"] is True
+    assert body["under_review_since"] == "2026-12-01"
+    assert body["under_review_reason"] == "A new SACN report was published."
+
+
+def test_updated_on_comes_from_the_latest_substantive_change(notes_dir, enabled):
+    _write(notes_dir, "salt", changelog=[
+        {"date": "2026-11-30", "change": "First published."},
+        {"date": "2026-12-01", "change": "Corrected the target.", "substantive": True},
+    ])
+    body = client.get("/api/evidence-notes/salt").json()
+    assert body["updated_on"] == "2026-12-01"
+    assert [c["substantive"] for c in body["changelog"]] == [False, True]
 
 
 def test_invalid_files_fail_closed(notes_dir, enabled):
     (notes_dir / "broken.md").write_text("no front matter", encoding="utf-8")
-    evidence._published.cache_clear()
+    evidence._loaded.cache_clear()
     assert client.get("/api/evidence-notes").json() == []
     assert client.get("/api/evidence-notes/salt").status_code == 404
 
@@ -106,7 +161,7 @@ def test_each_repo_note_is_served_exactly_when_it_is_published(monkeypatch, enab
 
     repo = load_dir()
     monkeypatch.setattr(evidence, "NOTES_PATH", Path(evidence.NOTES_DIR))
-    evidence._published.cache_clear()
+    evidence._loaded.cache_clear()
     try:
         listed = {n["slug"] for n in client.get("/api/evidence-notes").json()}
         assert listed == {n.slug for n in repo.published()}
@@ -114,7 +169,7 @@ def test_each_repo_note_is_served_exactly_when_it_is_published(monkeypatch, enab
             status = client.get(f"/api/evidence-notes/{note.slug}").status_code
             assert status == (200 if note.status == "published" else 404), note.slug
     finally:
-        evidence._published.cache_clear()
+        evidence._loaded.cache_clear()
 
 
 # --- notes for a food (PR 4) ------------------------------------------------
@@ -185,9 +240,9 @@ def linked_notes(tmp_path, monkeypatch):
     (tmp_path / "salt.md").write_text(_note("salt", related={"nutrients": ["sodium"], "canonical_foods": []}),
                                       encoding="utf-8")
     monkeypatch.setattr(evidence, "NOTES_PATH", tmp_path)
-    evidence._published.cache_clear()
+    evidence._loaded.cache_clear()
     yield
-    evidence._published.cache_clear()
+    evidence._loaded.cache_clear()
 
 
 def _for_food(food_id):
@@ -202,6 +257,25 @@ def test_a_food_gets_published_notes_for_its_canonical_food(catalogue, linked_no
     # established first; the speculative note comes last; the draft never
     assert [n["slug"] for n in res.json()] == ["oils", "oils-future"]
     assert [n["tier"] for n in res.json()] == ["established", "speculative"]
+
+
+def test_overdue_or_under_review_notes_drop_out_of_food_links(catalogue, linked_notes, enabled, clock):
+    # oils is due 2028-11-30, oils-future 2027-11-30
+    clock(date(2027, 12, 1))
+    assert [n["slug"] for n in _for_food(catalogue["sunflower"]).json()] == ["oils"]
+    clock(date(2028, 12, 1))
+    assert _for_food(catalogue["sunflower"]).json() == []
+
+
+def test_a_note_under_review_drops_out_of_food_links(catalogue, linked_notes, enabled):
+    notes_path = evidence.NOTES_PATH
+    oils = {"nutrients": [], "canonical_foods": ["oil_sunflower.unspecified"]}
+    (notes_path / "oils.md").write_text(
+        _note("oils", related=oils, under_review={"since": "2026-12-01", "reason": "New review."}), encoding="utf-8")
+    evidence._loaded.cache_clear()
+    assert [n["slug"] for n in _for_food(catalogue["sunflower"]).json()] == ["oils-future"]
+    # still readable on its own page
+    assert client.get("/api/evidence-notes/oils").json()["under_review"] is True
 
 
 @pytest.mark.parametrize("which", ["butter", "cake"])

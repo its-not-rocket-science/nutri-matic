@@ -8,7 +8,15 @@ after it is the note's longer explanation.
 Every problem in a file is collected and reported at once (as with the
 canonical-foods CSV), and any problem fails validation. Warnings are
 reported but don't fail: a source outside the usual domains, wording to
-reconsider, a review that has fallen due.
+reconsider.
+
+Review dates (plan 4.3). A published note whose next_review_date has
+passed fails validation unless `under_review` records that a re-review
+is under way; more than OVERDUE_FAIL_DAYS overdue fails regardless. These
+are the only date-dependent rules, and `strict_review_dates=False` turns
+them into warnings: the running app uses that, so a note falling due on
+a live server never takes the other notes down with it (the router
+decides per note what to show instead).
 
 Front-matter fields (unknown keys are rejected, to catch typos):
 
@@ -49,7 +57,14 @@ Front-matter fields (unknown keys are rejected, to catch typos):
                           dietitian or nutritionist (plan 4.1)
     status                draft | published | withdrawn
     withdrawn_reason      required when status is withdrawn
-    changelog             optional list of {date, change}
+    under_review          optional {since, reason}, published notes only:
+                          a re-review is under way (the review fell due, or
+                          new evidence came out). The note stays served,
+                          with an "Under review" notice
+    changelog             optional list of {date, change, substantive}.
+                          substantive (default false) marks a correction or
+                          change of verdict or tier; the latest one shows
+                          as "Updated on" (plan 4.3)
 
 Dates may be written unquoted (YAML reads them as dates) or as
 "YYYY-MM-DD" strings; any other form is rejected, not guessed.
@@ -82,8 +97,8 @@ PENDING_REVIEWER = "PENDING"
 
 # Longest gap between review_date and next_review_date, by tier (plan 4.3).
 MAX_REVIEW_MONTHS = {"established": 24, "emerging": 12, "speculative": 12}
-# A published note this many days past next_review_date fails validation;
-# before that it only warns (plan 4.3).
+# A published note this many days past next_review_date fails validation
+# even while under review, and the running app stops serving it (plan 4.3).
 OVERDUE_FAIL_DAYS = 183
 
 # Creators and media are pointers, not evidence (plan 5.1, 5.3): these
@@ -112,7 +127,7 @@ FIELDS = frozenset({
     "slug", "title", "claim_statement", "verdict_plain", "tier", "evidence_breakdown", "agreement", "known",
     "not_known", "populations", "sensitive_topics", "cost_of_being_wrong", "sources", "further_viewing",
     "related", "reviewer", "review_date", "next_review_date", "specialist_reviewer", "status",
-    "withdrawn_reason", "changelog",
+    "withdrawn_reason", "under_review", "changelog",
 })
 _SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 _ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -164,6 +179,13 @@ class SpecialistReview:
 class ChangelogEntry:
     date: date
     change: str
+    substantive: bool = False
+
+
+@dataclass(frozen=True)
+class UnderReview:
+    since: date
+    reason: str
 
 
 @dataclass(frozen=True)
@@ -193,6 +215,7 @@ class EvidenceNote:
     specialist_reviewer: SpecialistReview | None
     status: str
     withdrawn_reason: str
+    under_review: UnderReview | None
     changelog: tuple[ChangelogEntry, ...]
     body: str
 
@@ -201,6 +224,19 @@ class EvidenceNote:
         """Plan 4.2: supplements, pregnancy, children, medical conditions,
         eating disorders, or a higher cost of being wrong."""
         return bool(self.sensitive_topics) or self.cost_level == "higher"
+
+    @property
+    def updated_on(self) -> date | None:
+        """Date of the latest substantive change, if any (plan 4.3)."""
+        return max((c.date for c in self.changelog if c.substantive), default=None)
+
+    def days_overdue(self, today: date) -> int:
+        """Days since next_review_date; 0 when not yet due."""
+        return max((today - self.next_review_date).days, 0)
+
+    def review_expired(self, today: date) -> bool:
+        """Too long overdue to serve at all (plan 4.3)."""
+        return self.days_overdue(today) > OVERDUE_FAIL_DAYS
 
 
 @dataclass
@@ -322,8 +358,12 @@ class _Checker:
         return text
 
 
-def parse_note(text: str, *, filename: str, today: date | None = None) -> tuple[EvidenceNote | None, list[str], list[str]]:
-    """(note or None, problems, warnings) for one file's text."""
+def parse_note(
+    text: str, *, filename: str, today: date | None = None, strict_review_dates: bool = True
+) -> tuple[EvidenceNote | None, list[str], list[str]]:
+    """(note or None, problems, warnings) for one file's text.
+    `strict_review_dates=False` reports overdue reviews as warnings only
+    (for the running app; see the module docstring)."""
     today = today or date.today()
     label = filename
     if text.startswith("﻿"):
@@ -465,13 +505,33 @@ def parse_note(text: str, *, filename: str, today: date | None = None) -> tuple[
         elif next_review > _add_months(review_date, MAX_REVIEW_MONTHS[tier]):
             c.problem(f"next_review_date is more than {MAX_REVIEW_MONTHS[tier]} months after review_date, "
                       f"the longest allowed for a {tier} note (plan 4.3)")
+    under_review = None
+    raw_under_review = data.get("under_review")
+    if raw_under_review is not None:
+        if not isinstance(raw_under_review, dict):
+            c.problem("under_review must be null or a mapping {since, reason}")
+        else:
+            if set(raw_under_review) - {"since", "reason"}:
+                c.problem(f"under_review has unknown keys: {', '.join(sorted(set(raw_under_review) - {'since', 'reason'}))}")
+            since = c.day(raw_under_review.get("since"), "under_review.since", past=True)
+            reason = c.text(raw_under_review.get("reason"), "under_review.reason")
+            if status and status != "published":
+                c.problem("under_review is only for a published note; a draft is unreviewed already, and a "
+                          "withdrawn note needs withdrawn_reason instead")
+            elif since and reason:
+                under_review = UnderReview(since, reason)
+
     if published and next_review and next_review < today:
         overdue = (today - next_review).days
+        gate = c.problem if strict_review_dates else c.warn
         if overdue > OVERDUE_FAIL_DAYS:
-            c.problem(f"review overdue by {overdue} days (more than {OVERDUE_FAIL_DAYS}): re-review it or "
-                      "set status: withdrawn (plan 4.3)")
+            gate(f"review overdue by {overdue} days (more than {OVERDUE_FAIL_DAYS}): re-review it or "
+                 "set status: withdrawn (plan 4.3)")
+        elif under_review is None:
+            gate(f"review overdue since {next_review}: re-review it, or add under_review "
+                 "{since, reason} while the re-review is under way (plan 4.3)")
         else:
-            c.warn(f"review overdue since {next_review}")
+            c.warn(f"review overdue since {next_review}; under review since {under_review.since}")
 
     specialist = None
     raw_specialist = data.get("specialist_reviewer")
@@ -494,9 +554,14 @@ def parse_note(text: str, *, filename: str, today: date | None = None) -> tuple[
     withdrawn_reason = c.text(data.get("withdrawn_reason"), "withdrawn_reason", required=status == "withdrawn")
 
     changelog: list[ChangelogEntry] = []
-    for i, item in enumerate(c.records(data.get("changelog"), "changelog", ("date", "change"))):
+    for i, item in enumerate(c.records(data.get("changelog"), "changelog", ("date", "change", "substantive"))):
         when = c.day(item.get("date"), f"changelog[{i}].date", past=True)
-        changelog.append(ChangelogEntry(when or today, c.text(item.get("change"), f"changelog[{i}].change")))
+        substantive = item.get("substantive", False)
+        if not isinstance(substantive, bool):
+            c.problem(f"changelog[{i}].substantive must be true or false")
+            substantive = False
+        changelog.append(ChangelogEntry(when or today, c.text(item.get("change"), f"changelog[{i}].change"),
+                                        substantive))
 
     if published and not body:
         c.problem("the Markdown body (the explanation) is required once published")
@@ -524,20 +589,22 @@ def parse_note(text: str, *, filename: str, today: date | None = None) -> tuple[
         sources=tuple(sources), further_viewing=tuple(viewing), related_nutrients=related_nutrients,
         related_canonical_foods=related_foods, reviewer=reviewer, review_date=review_date,
         next_review_date=next_review, specialist_reviewer=specialist, status=status,
-        withdrawn_reason=withdrawn_reason, changelog=tuple(changelog), body=body,
+        withdrawn_reason=withdrawn_reason, under_review=under_review, changelog=tuple(changelog), body=body,
     )
     return note, [], c.warnings
 
 
-def load_dir(path: Path = NOTES_DIR, *, today: date | None = None) -> LoadResult:
+def load_dir(path: Path = NOTES_DIR, *, today: date | None = None, strict_review_dates: bool = True) -> LoadResult:
     """Every `*.md` note in `path`, all validated. Raises EvidenceNoteError
-    listing every problem in every file; nothing loads if anything fails."""
+    listing every problem in every file; nothing loads if anything fails.
+    The running app passes `strict_review_dates=False` (module docstring)."""
     result = LoadResult()
     problems: list[str] = []
     for file in sorted(path.glob("*.md")):
         if file.name.lower() == "readme.md":
             continue
-        note, file_problems, warnings = parse_note(file.read_text(encoding="utf-8"), filename=file.name, today=today)
+        note, file_problems, warnings = parse_note(file.read_text(encoding="utf-8"), filename=file.name, today=today,
+                                                   strict_review_dates=strict_review_dates)
         problems += file_problems
         result.warnings += warnings
         if note is not None:
