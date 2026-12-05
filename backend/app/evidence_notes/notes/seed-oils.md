@@ -1,6 +1,4 @@
 ---
-# DRAFT for owner review. Not shown anywhere until reviewer, review_date
-# and status: published are set (evidence-tiers plan 4).
 # Heart-health part of the old "seed oils" draft, which was split into
 # three notes on 2026-12-05: this one, seed-oils-inflammation and
 # seed-oils-heating. Facts are from the SACN report (executive summary,
@@ -105,7 +103,7 @@ not_known:
     advisory. We couldn't read a published critical appraisal of the recovered
     Minnesota data, so the note relies on the trial authors'
     own stated limitations and on SACN.
-  - Whether heating or frying changes any of this. That is a separate note.
+  - Whether heating or frying changes any of this. This note doesn't cover it.
 populations:
   - If you have been given a specific diet for a heart condition, follow your care team's advice.
 sensitive_topics: []
@@ -202,17 +200,26 @@ related:
     - oil_rapeseed.unspecified
     - oil_soybean.unspecified
     - oil_corn.unspecified
-reviewer: PENDING
-review_date: ""
+reviewer: Paul Schleifer
+review_date: 2026-12-05
 next_review_date: 2028-12-01
 specialist_reviewer: null
-status: draft
-changelog: []
+status: published
+changelog:
+  - date: 2026-12-05
+    change: >-
+      First published, after editorial review of the sources and wording. Since the first draft:
+      added the funding statements for the Hooper and Marklund studies; corrected the Minnesota
+      limitations to match the paper (trans fat content not available, the authors' argument that
+      trans fat is an unlikely explanation, the observational analysis of cholesterol and death,
+      incomplete data recovery, and only about a quarter staying a year or longer); worded the UK
+      omega-6 recommendations as SACN lists them; described the 2024 correction; and corrected the
+      Cochrane omega-6 wording on heart attacks.
 ---
 
 "Seed oils" usually means oils pressed from seeds, such as sunflower, rapeseed, soya and corn oil.
 Online, they are sometimes described as bad for the heart. This note covers that part of the claim.
-Separate notes cover inflammation and heating.
+This note doesn't cover inflammation or what happens when oils are heated.
 
 UK advice on fats comes from SACN, the committee that advises the government on nutrition. Its 2019
 review recommends limiting saturated fat and replacing it with unsaturated fats. In the trials it
