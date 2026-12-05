@@ -42,6 +42,12 @@ When a published note's review falls due, or new evidence comes out
   re-review it or set `status: withdrawn`. The running app stops serving
   a note more than 6 months overdue.
 
+Publishing a note, withdrawing one, changing a tier or rewording a
+verdict changes what readers see, so it needs a new
+`EVIDENCE_NOTES_VERSION` in `../version.py` (MAJOR for a tier change or
+withdrawal, MINOR otherwise). `validate` fails until you bump it, and its
+message gives the new `EVIDENCE_NOTES_FINGERPRINT` to record with it.
+
 To withdraw a note, keep the file and set `status: withdrawn`,
 `withdrawn_on` (the date) and `withdrawn_reason` (one or two plain
 sentences: why it went, and where to look instead if anywhere). Add a

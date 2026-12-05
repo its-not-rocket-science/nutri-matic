@@ -1116,6 +1116,8 @@ export interface EvidenceNoteSummary {
  * what it was, when and why it went; none of its content. */
 export interface WithdrawnEvidenceNote {
 	status: 'withdrawn';
+	/** Bumps when a tier, verdict or status readers see changes. */
+	evidence_notes_version: string;
 	slug: string;
 	title: string;
 	withdrawn_on: string;
@@ -1124,6 +1126,8 @@ export interface WithdrawnEvidenceNote {
 
 export interface EvidenceNote extends EvidenceNoteSummary {
 	status: 'published';
+	/** Bumps when a tier, verdict or status readers see changes. */
+	evidence_notes_version: string;
 	verdict_plain: string;
 	evidence_breakdown: { design: string; certainty: string; finding: string }[];
 	agreement: string;

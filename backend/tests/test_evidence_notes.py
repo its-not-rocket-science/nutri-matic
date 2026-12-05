@@ -2,6 +2,7 @@
 rule (docs/plans/evidence-tiers-plan.md, PR 1)."""
 
 import ast
+import re
 import dataclasses
 from datetime import date
 from pathlib import Path
@@ -10,7 +11,7 @@ import pytest
 import yaml
 
 from app.canonical_foods.csv_schema import load_file
-from app.evidence_notes import schema
+from app.evidence_notes import schema, version
 from app.evidence_notes.schema import EvidenceNoteError, load_dir, parse_note, reference_problems
 from app.nutrients import NUTRIENTS
 
@@ -37,6 +38,60 @@ def test_validate_cli_passes(capsys):
 
     assert main(["validate"]) == 0
     assert "notes" in capsys.readouterr().out
+
+
+# --- the version stamp ---------------------------------------------------------
+
+
+def test_the_version_was_bumped_for_every_change_readers_see():
+    # if this fails, its message says what to bump and the fingerprint to record
+    assert version.version_problem(load_dir(strict_review_dates=False).notes.values()) is None
+
+
+def test_the_version_is_semver_ish():
+    assert re.fullmatch(r"\d+\.\d+\.\d+", version.EVIDENCE_NOTES_VERSION)
+
+
+def _note(**changes):
+    note, problems, _ = _parse(_with(**changes), filename=f"{changes.get('slug', 'salt-and-blood-pressure')}.md")
+    assert problems == [], problems
+    return note
+
+
+def test_the_fingerprint_follows_what_readers_see():
+    base = [_note()]
+    fp = version.fingerprint(base)
+    assert version.fingerprint([_note(verdict_plain="Reworded.")]) != fp
+    assert version.fingerprint([_note(
+        tier="emerging", evidence_breakdown=[{"design": "rct", "certainty": "low", "finding": "x"}],
+        sources=[{"type": "rct", "citation": "A trial.", "url": "https://doi.org/x", "accessed": "2026-11-30",
+                  "used_for": "x"}], next_review_date="2027-11-30")]) != fp
+    assert version.fingerprint([_note(status="withdrawn", withdrawn_reason="Wrong.", withdrawn_on="2026-12-01")]) != fp
+
+
+def test_the_fingerprint_ignores_drafts_order_and_other_fields():
+    fp = version.fingerprint([_note()])
+    draft = _note(slug="seed-oils", status="draft", reviewer="PENDING", review_date="")
+    assert version.fingerprint([draft, _note()]) == fp
+    assert version.fingerprint([_note(agreement="Reworded.", known=["Other."], next_review_date="2027-06-01",
+                                      under_review={"since": "2026-12-01", "reason": "x"})]) == fp
+    other = _note(slug="seed-oils")
+    assert version.fingerprint([_note(), other]) == version.fingerprint([other, _note()])
+    assert version.fingerprint([]) != fp
+
+
+def test_a_stale_version_says_what_to_do():
+    problem = version.version_problem([_note()])
+    assert f"EVIDENCE_NOTES_FINGERPRINT = \"{version.fingerprint([_note()])}\"" in problem
+    assert "bump EVIDENCE_NOTES_VERSION" in problem
+
+
+def test_the_validate_cli_fails_on_a_stale_version(monkeypatch, capsys):
+    from app.evidence_notes import __main__ as cli
+
+    monkeypatch.setattr(cli, "version_problem", lambda notes: "bump it")
+    assert cli.main(["validate"]) == 1
+    assert "bump it" in capsys.readouterr().err
 
 
 # --- the rules -----------------------------------------------------------------
