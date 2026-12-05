@@ -1,11 +1,9 @@
 ---
-# DRAFT for owner review. Not shown anywhere until reviewer, review_date
-# and status: published are set (evidence-tiers plan 4).
 # Split from the old "seed oils" draft on 2026-12-05. Facts are from the
 # full text of Grootveld (2022), Sciano and colleagues (2025) and
 # Guallar-Castillon and colleagues (2012), each partly read, and the
-# abstracts of Qin and colleagues (2021) and Brownson-Smith and colleagues
-# (2026), read on 2026-12-05.
+# abstracts of Qin and colleagues (2021), Brownson-Smith and colleagues
+# (2026) and Williams and colleagues (2001), read on 2026-12-05.
 slug: seed-oils-heating
 title: '"Seed oils become toxic when you heat them or fry with them"'
 claim_statement: >-
@@ -16,8 +14,10 @@ verdict_plain: >-
   as sunflower and corn oil, break down more than olive oil when heated, forming compounds called
   aldehydes that are harmful in laboratory and animal studies. Whether eating food fried in these
   oils harms health hasn't been shown: a large Spanish study found no link between fried food and
-  heart disease whether olive or sunflower oil was used, and oil reused many times has barely been
-  studied in people.
+  heart disease whether olive or sunflower oil was used, and pooled observational studies link
+  eating a lot of fried food with more cardiovascular events, but not deaths, without being able to
+  separate the oil from the food and the rest of the diet. Oil reused many times has been tested in
+  people only in small single-meal trials.
 tier: speculative
 evidence_breakdown:
   - design: narrative_review
@@ -50,9 +50,18 @@ evidence_breakdown:
   - design: rct
     certainty: not_graded
     finding: >-
-      In a small crossover trial (Brownson-Smith 2026), 19 healthy men ate one high-fat meal made
-      with repeatedly heated oil and one with fresh oil. Blood vessel function was similar after
-      both. One meal can't show long-term effects.
+      In a small crossover trial (Brownson-Smith 2026), 19 healthy men ate a high-fat meal made with
+      a blend of sunflower oil and palm olein, once after the blend had been heated at 180C over 10
+      days to fry potato fries and once unheated. Blood vessel function (flow-mediated dilation and
+      arterial stiffness) was similar after both, and blood triglycerides rose less after the heated
+      oil. One meal can't show long-term effects.
+  - design: rct
+    certainty: not_graded
+    finding: >-
+      In an earlier crossover trial (Williams 2001), 14 healthy men ate meals rich in olive or
+      safflower oil that had been used for deep-frying for 8 hours. Blood vessel function didn't
+      change after either meal, though blood triglycerides rose. One meal can't show long-term
+      effects.
 agreement: >-
   Researchers agree that heating oils produces breakdown products, including aldehydes, and that
   oils richer in polyunsaturated fat tend to produce more of them. They disagree about whether the
@@ -72,9 +81,9 @@ not_known:
     observational studies we found can't separate the oil from the fried food and the rest of the
     diet.
   - >-
-    The effects of oil reused many times, as in some takeaway and commercial frying. The one
-    human trial we found was a single meal in 19 men. The Spanish cohort study's authors say reused
-    oil needs more research.
+    The effects of oil reused many times, as in some takeaway and commercial frying. The human
+    evidence we found is small single-meal trials (in 19 and 14 healthy men). The Spanish cohort
+    study's authors say the effects of food fried in heavily reused oil need more research.
   - >-
     Whether the Spanish result applies elsewhere. Its authors say it applies most directly to
     countries that fry in oil the way Spain does.
@@ -83,7 +92,7 @@ not_known:
     for harm comes mostly from cell and animal studies.
   - >-
     We read the full texts only in part, and only the abstracts of the pooled analysis and the
-    trial. We couldn't confirm what the International Agency for Research on Cancer has said about
+    trials. We couldn't confirm what the International Agency for Research on Cancer has said about
     fumes from high-temperature frying, so this note says nothing about breathing in cooking fumes.
 populations:
   - >-
@@ -150,6 +159,17 @@ sources:
       A single-meal crossover trial of repeatedly heated versus fresh oil and blood vessel function
       (abstract only). One author is affiliated with an edible-oil company (PURA Foods); funding
       not checked.
+  - type: rct
+    citation: >-
+      Williams MJ, Sutherland WH, McCormick MP, et al (2001). Normal endothelial function after
+      meals rich in olive or safflower oil previously used for deep frying. Nutrition, Metabolism
+      and Cardiovascular Diseases 11(3):147-152.
+    url: https://pubmed.ncbi.nlm.nih.gov/11590989/
+    accessed: 2026-12-05
+    used_for: >-
+      A single-meal crossover trial of oils used for deep-frying and blood vessel function (abstract
+      only, read through Europe PMC). Its record says non-US-government support without naming the
+      funder; funding not checked.
 further_viewing: []
 related:
   nutrients: [polyunsaturated_fat, monounsaturated_fat]
@@ -160,12 +180,19 @@ related:
     - oil_corn.unspecified
     - oil_rapeseed.unspecified
     - oil_olive.unspecified
-reviewer: PENDING
-review_date: ""
+reviewer: Paul Schleifer
+review_date: 2026-12-05
 next_review_date: 2027-12-01
 specialist_reviewer: null
-status: draft
-changelog: []
+status: published
+changelog:
+  - date: 2026-12-05
+    change: >-
+      First published, after editorial review of the sources and wording. The verdict now includes
+      the pooled observational evidence on fried food, and says reused oil has been tested in people
+      only in small single-meal trials. Added a second single-meal trial (Williams 2001) and the
+      details of the Brownson-Smith trial's oil, heating and triglyceride result. Checked the
+      Spanish cohort's figures and caveats against the paper.
 ---
 
 When any cooking oil is heated to frying temperatures, some of it breaks down. Among the breakdown
@@ -180,10 +207,12 @@ studies, and one of them was written to make the case against these oils.
 
 The human evidence we found is thin. A large Spanish study found no link between fried food and
 heart disease, and the result was the same whether people fried in olive or sunflower oil. Its
-authors say it may not apply where oil is reused heavily or food is fried in other ways. A pooled
+authors say the results apply directly only to Mediterranean countries that fry the way Spain does,
+and that food fried in heavily reused oil needs more research. A pooled
 analysis of observational studies linked eating a lot of fried food with more cardiovascular
-events, but it couldn't separate the oil from the food being fried or the rest of the diet. A small
-trial of a single meal made with repeatedly heated oil found no short-term change in blood vessel
+events, but not deaths, and it couldn't separate the oil from the food being fried or the rest of
+the diet. Small single-meal trials of oil used repeatedly for frying (a sunflower oil and palm olein
+blend in one, olive and safflower oil in the other) found no short-term change in blood vessel
 function.
 
 Separate notes cover seed oils and heart health, and seed oils and inflammation.
