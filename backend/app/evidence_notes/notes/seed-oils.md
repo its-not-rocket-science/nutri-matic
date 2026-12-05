@@ -93,8 +93,9 @@ not_known:
     pooled cohort study.
   - >-
     We read only the abstracts of the two Cochrane reviews, the American Heart Association advisory
-    and the pooled cohort study, so this note gives no details from their full text, and we haven't
-    checked their funding. We couldn't read a published critical appraisal of the recovered
+    and the pooled cohort study, so this note gives no details from their full text. We haven't
+    checked the funding of the Cochrane polyunsaturated fat review or the American Heart Association
+    advisory. We couldn't read a published critical appraisal of the recovered
     Minnesota data (Beinortas and colleagues, BMJ 2017), so the note relies on the trial authors'
     own stated limitations and on SACN.
   - Whether heating or frying changes any of this. That is a separate note.
@@ -134,7 +135,9 @@ sources:
     accessed: 2026-12-05
     used_for: >-
       Effects of raising omega-6 fats alone on deaths, cardiovascular events and cholesterol, with
-      GRADE certainty (abstract only; the full review couldn't be opened). Funding not checked.
+      GRADE certainty (abstract only; the full review couldn't be opened). The World Health
+      Organization funded the University of East Anglia to support this update, including part of
+      one author's employment (from the funding statement).
   - type: systematic_review
     citation: >-
       Abdelhamid AS, Martin N, Bridges C, et al (2018). Polyunsaturated fatty acids for the primary
@@ -165,9 +168,9 @@ sources:
     accessed: 2026-12-05
     used_for: >-
       The association between linoleic acid levels and cardiovascular disease and death (abstract
-      only; the full text couldn't be opened). The grants listed in its Europe PMC record are public
-      bodies; its funding statement and competing interests, including any industry grant, were not
-      checked.
+      only; the full text couldn't be opened). Besides public research grants, Unilever gave Tufts
+      University a restricted grant and had no role in the study's design or conduct (from the
+      funding statement). Competing interests not checked.
   - type: rct
     citation: >-
       Ramsden CE, Zamora D, Majchrzak-Hong S, et al (2016). Re-evaluation of the traditional
