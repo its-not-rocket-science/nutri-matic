@@ -42,6 +42,13 @@ When a published note's review falls due, or new evidence comes out
   re-review it or set `status: withdrawn`. The running app stops serving
   a note more than 6 months overdue.
 
+To withdraw a note, keep the file and set `status: withdrawn`,
+`withdrawn_on` (the date) and `withdrawn_reason` (one or two plain
+sentences: why it went, and where to look instead if anywhere). Add a
+changelog entry too. The note's URL then shows only its title, that date
+and that reason, so old links explain themselves instead of breaking.
+Never delete a published note's file.
+
 Published notes are served read-only by `app/routers/evidence.py` at
 `/api/evidence-notes`, and shown at `/evidence`. The API returns 404
 unless `EVIDENCE_NOTES_ENABLED` is set (see DEPLOYMENT.md). Drafts are

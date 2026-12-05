@@ -1,6 +1,12 @@
 <script lang="ts">
 	import EvidenceTierBadge from '#lib/components/EvidenceTierBadge.svelte';
-	import { bodyBlocks, DESIGN_LABELS, NOT_MEDICAL_ADVICE, NOT_SPECIALIST_REVIEWED } from '#lib/evidenceNotes.ts';
+	import {
+		bodyBlocks,
+		DESIGN_LABELS,
+		formatNoteDate as formatDate,
+		NOT_MEDICAL_ADVICE,
+		NOT_SPECIALIST_REVIEWED
+	} from '#lib/evidenceNotes.ts';
 	import type { EvidenceNote } from '#lib/types.ts';
 
 	/** One evidence note, in the plan's fixed order (evidence-tiers plan 7):
@@ -11,8 +17,6 @@
 	 * Today gap card or nutrient bars (plan 2.1). */
 	let { note }: { note: EvidenceNote } = $props();
 	const blocks = $derived(bodyBlocks(note.body));
-	const formatDate = (iso: string) =>
-		new Date(`${iso}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 </script>
 
 <article class="evidence-note">
