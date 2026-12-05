@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bodyBlocks, formatNoteDate, reviewStatusLabel, TIER_LABELS } from './evidenceNotes';
+import { bodyBlocks, formatNoteDate, reportProblemHref, reviewStatusLabel, TIER_LABELS } from './evidenceNotes';
 
 describe('bodyBlocks', () => {
 	it('joins wrapped lines into paragraphs split by blank lines', () => {
@@ -54,5 +54,33 @@ describe('TIER_LABELS', () => {
 	it('names every tier in words', () => {
 		expect(Object.keys(TIER_LABELS)).toEqual(['established', 'emerging', 'speculative']);
 		for (const t of Object.values(TIER_LABELS)) expect(t.label.length).toBeGreaterThan(0);
+	});
+});
+
+describe('reportProblemHref', () => {
+	const note = {
+		slug: 'salt-and-blood-pressure',
+		title: '"Salt & you"',
+		evidence_notes_version: '1.6.0',
+		corrections_email: 'corrections@example.org'
+	};
+
+	it('is null without a corrections address', () => {
+		expect(reportProblemHref({ ...note, corrections_email: null })).toBeNull();
+	});
+
+	it('names the note and version in the subject', () => {
+		const url = new URL(reportProblemHref(note)!);
+		expect(url.protocol).toBe('mailto:');
+		expect(url.pathname).toBe('corrections@example.org');
+		expect(url.searchParams.get('subject')).toBe('Evidence note problem: salt-and-blood-pressure (version 1.6.0)');
+	});
+
+	it('encodes the body so the title cannot add headers', () => {
+		const href = reportProblemHref(note)!;
+		expect(href.match(/&/g)).toHaveLength(1);
+		const body = new URL(href).searchParams.get('body')!;
+		expect(body).toContain('Note: "Salt & you"');
+		expect(body).toContain('What is wrong or unclear?');
 	});
 });

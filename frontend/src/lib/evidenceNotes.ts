@@ -81,3 +81,27 @@ export function bodyBlocks(body: string): BodyBlock[] {
 	}
 	return blocks;
 }
+
+/** A mailto: link for "Report a problem with this note" (plan 4.3), or null
+ * when no corrections address is set. The subject names the note and the
+ * evidence notes version, so a report says which wording it is about.
+ * Nothing about the reader is added: they write the rest themselves. */
+export function reportProblemHref(note: {
+	slug: string;
+	title: string;
+	evidence_notes_version: string;
+	corrections_email: string | null;
+}): string | null {
+	if (!note.corrections_email) return null;
+	const subject = `Evidence note problem: ${note.slug} (version ${note.evidence_notes_version})`;
+	const body = [
+		`Note: ${note.title}`,
+		'',
+		'What is wrong or unclear?',
+		'',
+		'',
+		'Is there a source that shows it? (A link or reference helps.)',
+		''
+	].join('\n');
+	return `mailto:${note.corrections_email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}

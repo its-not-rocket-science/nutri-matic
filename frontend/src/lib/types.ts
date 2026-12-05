@@ -1149,4 +1149,8 @@ export interface EvidenceNote extends EvidenceNoteSummary {
 	specialist_reviewer_name: string | null;
 	specialist_reviewer_credential: string | null;
 	changelog: { date: string; change: string; substantive: boolean }[];
+	/** Where "Report a problem with this note" goes; null hides the link. */
+	corrections_email: string | null;
+	/** The reply time the owner commits to, in working days, if set. */
+	corrections_response_days: number | null;
 }

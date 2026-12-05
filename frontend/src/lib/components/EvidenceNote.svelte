@@ -5,7 +5,8 @@
 		DESIGN_LABELS,
 		formatNoteDate as formatDate,
 		NOT_MEDICAL_ADVICE,
-		NOT_SPECIALIST_REVIEWED
+		NOT_SPECIALIST_REVIEWED,
+		reportProblemHref
 	} from '#lib/evidenceNotes.ts';
 	import type { EvidenceNote } from '#lib/types.ts';
 
@@ -17,6 +18,7 @@
 	 * Today gap card or nutrient bars (plan 2.1). */
 	let { note }: { note: EvidenceNote } = $props();
 	const blocks = $derived(bodyBlocks(note.body));
+	const reportHref = $derived(reportProblemHref(note));
 </script>
 
 <article class="evidence-note">
@@ -143,6 +145,18 @@
 				</ul>
 			</details>
 		{/if}
+		{#if reportHref}
+			<p class="report">
+				<a href={reportHref}>Report a problem with this note</a>
+				<span class="muted">
+					This opens your email app. Tell us what's wrong and, if you can, a source that shows it.
+					{#if note.corrections_response_days}
+						We aim to reply within {note.corrections_response_days}
+						working {note.corrections_response_days === 1 ? 'day' : 'days'}.
+					{/if}
+				</span>
+			</p>
+		{/if}
 		<p class="disclaimer">{NOT_MEDICAL_ADVICE}</p>
 	</footer>
 </article>
@@ -188,6 +202,9 @@
 		border-left: 3px solid var(--color-warning);
 		padding: var(--space-2) var(--space-3);
 		margin: var(--space-3) 0;
+	}
+	.report .muted {
+		display: block;
 	}
 	.disclaimer {
 		margin-top: var(--space-3);

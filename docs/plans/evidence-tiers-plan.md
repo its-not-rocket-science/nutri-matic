@@ -241,7 +241,9 @@ with that gap, and so the gap is visible rather than hidden.
   - A substantive correction also shows a visible "Updated on *date*"
     line on the page.
   - A public "Report a problem with this note" link sends email; no
-    account or tracking is needed.
+    account or tracking is needed. Implemented as a `mailto:` link to
+    `EVIDENCE_CORRECTIONS_EMAIL`, hidden while that is unset; the
+    handling steps are in `backend/app/evidence_notes/notes/README.md`.
 - **Staleness.** CI checks `next_review_date`.
   - Past due: CI warns. The page shows "Review overdue since *date*", and
     the note drops out of food-page links.
