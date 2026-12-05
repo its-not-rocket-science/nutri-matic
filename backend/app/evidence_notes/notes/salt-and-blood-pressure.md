@@ -1,6 +1,4 @@
 ---
-# DRAFT for owner review. Not shown anywhere until reviewer, review_date
-# and status: published are set (evidence-tiers plan 4).
 # Facts are from the SACN Salt and Health report's preface and summary,
 # read on 2026-12-02, and the WHO guideline's landing page (its figures
 # could not be read, so none are used).
@@ -11,7 +9,8 @@ verdict_plain: >-
   Well supported. UK experts concluded that the amount of salt people usually eat raises the risk
   of high blood pressure, and that lowering average salt intake would lower average blood pressure.
   The UK target for adults is no more than 6 g of salt a day. Most of the salt people eat is
-  already in processed food, so choosing lower-salt foods matters more than the salt shaker.
+  already in processed food, so choosing lower-salt versions of bought foods is likely to make
+  more difference than leaving out the salt shaker.
 tier: established
 evidence_breakdown:
   - design: guideline
@@ -79,12 +78,17 @@ related:
   # food pages this note is linked from (evidence-tiers plan PR 4)
   canonical_foods:
     - salt.unspecified
-reviewer: PENDING
-review_date: ""
+reviewer: Paul Schleifer
+review_date: 2026-12-05
 next_review_date: 2028-12-01
 specialist_reviewer: null
-status: draft
-changelog: []
+status: published
+changelog:
+  - date: 2026-12-05
+    change: >-
+      First published, after editorial review of the sources and wording. The verdict was softened
+      to match the body: choosing lower-salt foods is "likely to make more difference", not "matters
+      more".
 ---
 
 High blood pressure is a major cause of heart attacks and strokes. In 2003 SACN, the committee
