@@ -5,7 +5,7 @@
 # three notes on 2026-12-05: this one, seed-oils-inflammation and
 # seed-oils-heating. Facts are from the SACN report (executive summary,
 # chapter 8 and Table 16.1, read in full text), the NHS fats page, the
-# Ramsden 2016 full text (part read), and abstracts only of Hooper 2018,
+# Ramsden 2016 full text and its 2024 correction, and abstracts only of Hooper 2018,
 # Abdelhamid 2018, Sacks 2017 and Marklund 2019, all read on 2026-12-05.
 slug: seed-oils
 title: '"Seed oils are bad for your heart"'
@@ -59,25 +59,31 @@ evidence_breakdown:
       Recovered data from the Minnesota Coronary Experiment (1968-73), published in 2016, showed
       that replacing saturated fat with corn oil lowered cholesterol but didn't reduce deaths. In
       that analysis, a larger fall in cholesterol went with a higher risk of death, most clearly in
-      people over 65. The authors list limitations, including that most participants stayed on the
-      diet for less than a year and that the control diet contained margarines high in trans fats.
+      people over 65. The authors list limitations: that analysis of cholesterol and death is
+      observational in nature, so it can't show cause; data recovery was incomplete; and only about
+      a quarter of participants stayed in the study for a year or longer. The diets' trans fat
+      content isn't available, and the intervention margarine likely contained some. The authors
+      argue trans fat is an exceedingly unlikely explanation for the lack of benefit, because common
+      margarines and shortenings were part of the control diet, not the intervention diet.
 agreement: >-
   UK advice (SACN 2019, NHS) and a US advisory (American Heart Association, 2017) agree on
   replacing saturated fat with unsaturated fats, especially polyunsaturated. They agree that the
   trial evidence shows fewer cardiovascular events rather than fewer deaths. Researchers disagree
   about how much benefit comes from omega-6 fats in particular: SACN noted that most trials didn't
   separate omega-6 from omega-3, the Cochrane review of omega-6 alone found low-certainty evidence
-  of little or no effect, and the recovered Minnesota data have been debated. Separately, UK
-  recommendations ask that average omega-6 intake should not rise further.
+  of little or no effect, and the recovered Minnesota data have been debated. Separately, existing
+  UK government recommendations, listed in SACN's report, say average omega-6 intake should not
+  increase further.
 known:
   - UK advice is to replace saturated fats with unsaturated fats.
   - >-
     In trials, replacing saturated fat with polyunsaturated fat lowered LDL cholesterol and the
     number of cardiovascular events.
   - >-
-    UK recommendations (from 1991 and 1994, restated by SACN in 2019) are for linoleic acid to
-    provide at least 1% of energy, for average omega-6 intake not to rise further, and for no more
-    people to get over about 10% of energy from omega-6 fats.
+    Existing UK government recommendations (COMA 1991 and 1994), listed in SACN's 2019 report: at
+    least 1% of energy from linoleic acid; no further increase in average n-6 PUFA intake; and the
+    proportion of the population above about 10% of energy should not increase. SACN lists these;
+    they aren't its own recommendations.
   - The NHS says most people get enough omega-6 fats.
 not_known:
   - >-
@@ -118,7 +124,8 @@ sources:
     used_for: >-
       The recommendation (S.24), the limitations of the evidence (S.7), the trial findings on
       replacing saturated fat with polyunsaturated fat and SACN's grading of them (S.18-S.22,
-      chapter 8), and the existing UK recommendations on linoleic acid and omega-6 (Table 16.1).
+      chapter 8), and the existing UK government recommendations on linoleic acid and omega-6 from
+      COMA 1991 and 1994, which SACN lists in Table 16.1.
       Read in full text (the report PDF). A UK government advisory committee.
   - type: guideline
     citation: NHS. Fat - the facts. Last reviewed 14 April 2023 (its next review date has passed).
@@ -181,9 +188,11 @@ sources:
     accessed: 2026-12-05
     used_for: >-
       What the trial did, its cholesterol and mortality findings, and the authors' stated
-      limitations (full text, partly read). The original trial was funded by the US Public Health
+      limitations, including their discussion of trans fat (full text; the passages used were
+      checked word for word). The original trial was funded by the US Public Health
       Service and National Heart Institute; the data recovery by US National Institutes of Health
-      intramural funds. A 2024 correction exists and was not read.
+      intramural funds. A 2024 correction (BMJ 2024;385:q1450) only updates the link to the Broste
+      thesis appendix and doesn't change the findings.
 further_viewing: []
 related:
   nutrients: [saturated_fat, polyunsaturated_fat, monounsaturated_fat]
