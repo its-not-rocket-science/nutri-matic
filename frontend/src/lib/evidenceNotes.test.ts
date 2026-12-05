@@ -76,6 +76,12 @@ describe('reportProblemHref', () => {
 		expect(url.searchParams.get('subject')).toBe('Evidence note problem: salt-and-blood-pressure (version 1.6.0)');
 	});
 
+	it('escapes % in the address so it cannot be decoded into another mailbox', () => {
+		const href = reportProblemHref({ ...note, corrections_email: 'reports%41@example.org' })!;
+		expect(href.startsWith('mailto:reports%2541@example.org?')).toBe(true);
+		expect(decodeURIComponent(new URL(href).pathname)).toBe('reports%41@example.org');
+	});
+
 	it('encodes the body so the title cannot add headers', () => {
 		const href = reportProblemHref(note)!;
 		expect(href.match(/&/g)).toHaveLength(1);

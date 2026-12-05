@@ -103,5 +103,8 @@ export function reportProblemHref(note: {
 		'Is there a source that shows it? (A link or reference helps.)',
 		''
 	].join('\n');
-	return `mailto:${note.corrections_email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+	// The backend only serves plain addresses; escaping % as well means an
+	// email app can never decode the address into a different mailbox.
+	const to = note.corrections_email.replaceAll('%', '%25');
+	return `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }

@@ -143,7 +143,8 @@ def test_a_note_carries_the_corrections_address_and_reply_time(notes_dir, enable
 
 
 @pytest.mark.parametrize("value", ["not-an-address", "a@b", "a@example.org?cc=x@example.org",
-                                   "a@example.org,b@example.org", "a@example.org&body=x"])
+                                   "a@example.org,b@example.org", "a@example.org&body=x",
+                                   "reports%41@example.org"])
 def test_an_invalid_address_hides_the_link(notes_dir, enabled, no_inbox, monkeypatch, value):
     monkeypatch.setenv(evidence.CORRECTIONS_EMAIL_ENV_VAR, value)
     monkeypatch.setenv(evidence.CORRECTIONS_DAYS_ENV_VAR, "10")

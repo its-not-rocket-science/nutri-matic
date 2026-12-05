@@ -63,8 +63,9 @@ NOTES_PATH: Path = NOTES_DIR
 NOT_AVAILABLE = "Evidence notes are not available."
 CORRECTIONS_EMAIL_ENV_VAR = "EVIDENCE_CORRECTIONS_EMAIL"
 CORRECTIONS_DAYS_ENV_VAR = "EVIDENCE_CORRECTIONS_RESPONSE_DAYS"
-# One address, nothing that could smuggle extra mailto: headers (?, &, ,).
-_EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+")
+# One address, nothing that could smuggle extra mailto: headers (?, &, ,)
+# or be decoded into a different mailbox by an email app (%).
+_EMAIL = re.compile(r"[A-Za-z0-9._+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+")
 
 
 def _today() -> date:
