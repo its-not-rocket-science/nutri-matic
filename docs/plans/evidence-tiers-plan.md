@@ -582,6 +582,11 @@ mostly sold as supplements).
    feeding?
 6. **Corrections inbox.** Which address receives "Report a problem", and
    what response time will you commit to?
+   **Answered 2026-12-05 (in part):** the inbox is built (#171). The
+   address and reply time are deployment settings
+   (`EVIDENCE_CORRECTIONS_EMAIL`, `EVIDENCE_CORRECTIONS_RESPONSE_DAYS`;
+   see `DEPLOYMENT.md`), not kept in the repo. Neither has been chosen
+   yet. Until the address is set, no note shows the link.
 7. **Further viewing.** Do you want creator links at all in the first
    release? Recommended: no, until at least one is fully vetted.
 8. **Measurement.** Is even the aggregate counter wanted, or is "collect
