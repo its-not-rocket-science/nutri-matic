@@ -228,9 +228,9 @@ with that gap, and so the gap is visible rather than hidden.
 
 | Tier | Can publish with editorial sign-off only? |
 |---|---|
-| Established, low cost-of-being-wrong (restates a SACN, NHS or WHO position) | Yes, clearly labelled as not specialist-reviewed. |
-| Emerging | Recommended: only after specialist sign-off. Owner decision (§10). |
-| Speculative | Yes, but only on the claim page under "What's being studied", never on food pages. |
+| Established, low cost-of-being-wrong (restates a SACN, NHS or WHO position) | Yes, clearly labelled as not specialist-reviewed (owner decision, §10 Q1). |
+| Emerging | Yes, clearly labelled as not specialist-reviewed (owner decision, §10 Q2). This plan had recommended waiting for specialist sign-off. |
+| Speculative | Yes, clearly labelled as not specialist-reviewed (owner decision, §10 Q2). On the claim page under "What's being studied"; on food pages only as a collapsed link to the claim page (PR 4). |
 | Any claim touching supplements, pregnancy, children or medical conditions, or with `cost_of_being_wrong: higher` | **No.** Specialist sign-off required. |
 
 ### 4.3 Corrections, staleness and evidence changes
@@ -554,9 +554,18 @@ mostly sold as supplements).
    nutritionist? On what terms (paid, honorary, advisory)? Until then, do
    you accept publishing Established notes with editorial sign-off only,
    labelled as such (§4.2)?
+   **Answered 2026-12-05 (in part):** yes, Established notes can publish
+   with the owner's editorial sign-off only, labelled "not yet reviewed
+   by a specialist". Whether to seek a specialist reviewer, and on what
+   terms, is still open.
 2. **Emerging tier.** Must Emerging notes wait for specialist sign-off, or
    can they go out with editorial sign-off and the "not yet
    specialist-reviewed" label?
+   **Answered 2026-12-05:** Emerging notes can go out with editorial
+   sign-off and the label. The owner decided the same for Speculative
+   notes. The §4.2 specialist gate still applies to any tier for
+   supplements, pregnancy, children, medical conditions, eating disorders
+   or `cost_of_being_wrong: higher`.
 3. **Legal advice (⚖ items in §6).** Will you take advice on:
    - whether notes in an app with paid tiers are commercial
      communications or marketing;
@@ -640,8 +649,8 @@ mostly sold as supplements).
 6. **PR 6: remaining starter claims** (#1, #6–#10), batched 2–3 per PR,
    each after source review. #1, #6 and #10 (supplements) and #9 (coeliac
    disease, a medical condition) always wait for specialist sign-off under
-   §4.2. #7 and #8 are Emerging, so they also wait if the owner adopts
-   §4.2's recommended Emerging gate (open question 2).
+   §4.2. #7 and #8 are Emerging, and can publish with editorial sign-off
+   (open question 2, answered).
 7. **PR 7 (optional): aggregate counters** (§8), only if open question 8
    is answered yes.
 8. **Later, only with a reviewer and legal advice:** further-viewing
