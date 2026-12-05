@@ -37,9 +37,10 @@ evidence_breakdown:
     certainty: low
     finding: >-
       A Cochrane review of trials that raised omega-6 fats on their own (Hooper 2018) found that
-      they may make little or no difference to deaths or cardiovascular events (low certainty), and
-      their effect on heart attacks, strokes and heart disease deaths is uncertain (low to very low
-      certainty). They lowered total cholesterol (high certainty).
+      they may make little or no difference to deaths or cardiovascular events (low certainty) and
+      may slightly reduce heart attacks (low certainty). Their effect on cardiovascular deaths,
+      coronary heart disease events and strokes is uncertain (very low certainty). They lowered
+      total cholesterol a little (high certainty).
   - design: systematic_review
     certainty: moderate
     finding: >-
@@ -96,7 +97,7 @@ not_known:
     and the pooled cohort study, so this note gives no details from their full text. We haven't
     checked the funding of the Cochrane polyunsaturated fat review or the American Heart Association
     advisory. We couldn't read a published critical appraisal of the recovered
-    Minnesota data (Beinortas and colleagues, BMJ 2017), so the note relies on the trial authors'
+    Minnesota data, so the note relies on the trial authors'
     own stated limitations and on SACN.
   - Whether heating or frying changes any of this. That is a separate note.
 populations:
@@ -212,11 +213,11 @@ are mainly unsaturated fat.
 
 The evidence is less settled for omega-6 fats on their own. The NHS lists rapeseed, corn and
 sunflower oil among their sources. Most older trials didn't separate omega-6 from omega-3 fats. A Cochrane review of
-trials that raised omega-6 alone found little or no difference to heart outcomes, but rated that
-evidence low certainty. Recovered data from a trial run in Minnesota in 1968-73 found that a corn
+trials that raised omega-6 alone found little or no difference to deaths or cardiovascular events,
+but rated that evidence low certainty. Recovered data from a trial run in Minnesota in 1968-73 found that a corn
 oil diet lowered cholesterol without reducing deaths; the trial had limitations that its authors
-describe, and its interpretation is debated. Large cohort studies, on the other hand, link higher
-levels of linoleic acid in the blood with somewhat lower rates of heart disease.
+describe, and its interpretation is debated. A pooled analysis of 30 cohort studies, on the other
+hand, links higher levels of linoleic acid in the blood with somewhat lower rates of heart disease.
 
 UK recommendations also suggest balance. They don't ask for more omega-6 than people already eat
 on average, and SACN doesn't recommend replacing all saturated fat with one kind of fat.
