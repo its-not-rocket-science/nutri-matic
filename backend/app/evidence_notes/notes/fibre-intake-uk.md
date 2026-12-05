@@ -1,6 +1,4 @@
 ---
-# DRAFT for owner review. Not shown anywhere until reviewer, review_date
-# and status: published are set (evidence-tiers plan 4).
 # Facts are from the SACN report's preface and summary (S.11, S.22, S.24,
 # S.26), read on 2026-12-02, and the NHS Eatwell Guide page.
 slug: fibre-intake-uk
@@ -8,7 +6,7 @@ title: '"Most people in the UK don''t eat enough fibre"'
 claim_statement: Adults in the UK eat less dietary fibre than the national recommendation.
 verdict_plain: >-
   Broadly right. UK advice is for adults to eat 30 g of fibre a day, and national survey data
-  show that people in the UK eat less than that on average. Eating more fibre, from a variety
+  show that, on average, people in the UK eat less than that. Eating more fibre, from a variety
   of foods, is linked with a lower risk of heart disease, type 2 diabetes and bowel cancer.
 tier: established
 evidence_breakdown:
@@ -42,8 +40,7 @@ not_known:
     haven't read the latest National Diet and Nutrition Survey for it.
   - >-
     Whether fibre supplements or added fibres give the same benefits as fibre in ordinary foods.
-    Most of the evidence comes from fibre eaten as part of foods, which is why SACN recommends
-    getting it from a variety of foods.
+    Most of the evidence comes from fibre eaten as part of foods.
   - >-
     Cohort studies show links, not proof of cause. People who eat more fibre may differ in
     other ways too.
@@ -82,12 +79,18 @@ related:
     - rice_brown.dry
     - rice_brown.cooked_boiled
     - bran_flakes.unspecified
-reviewer: PENDING
-review_date: ""
+reviewer: Paul Schleifer
+review_date: 2026-12-05
 next_review_date: 2028-12-01
 specialist_reviewer: null
-status: draft
-changelog: []
+status: published
+changelog:
+  - date: 2026-12-05
+    change: >-
+      First published, after editorial review of the sources and wording. The verdict now puts
+      "on average" first, since the sources give average intakes rather than how many people fall
+      short. Removed statements that SACN advises food "rather than from supplements" and why,
+      which the cited summary doesn't say.
 ---
 
 Fibre is the part of plant foods that the small intestine doesn't digest. In 2015 SACN, the
@@ -101,6 +104,4 @@ diabetes and bowel cancer. Trials add that cereal fibre helps the gut work, and 
 lowers cholesterol.
 
 SACN also found that people in the UK, on average, eat less fibre than recommended. Its advice is
-to get fibre from a mix of foods, such as wholegrains, beans, pulses, vegetables and fruit, rather
-than from supplements. That is because the benefits
-were seen with fibre eaten as part of ordinary foods.
+to get fibre from a mix of foods, such as wholegrains, beans, pulses, vegetables and fruit.

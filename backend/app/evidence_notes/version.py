@@ -28,8 +28,8 @@ from collections.abc import Iterable
 
 from .schema import EvidenceNote
 
-EVIDENCE_NOTES_VERSION = "1.1.0"
-EVIDENCE_NOTES_FINGERPRINT = "b71a23edcd7dcf64"
+EVIDENCE_NOTES_VERSION = "1.2.0"
+EVIDENCE_NOTES_FINGERPRINT = "292f01ec894e8f76"
 
 
 def fingerprint(notes: Iterable[EvidenceNote]) -> str:

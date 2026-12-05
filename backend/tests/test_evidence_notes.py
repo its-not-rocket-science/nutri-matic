@@ -27,10 +27,10 @@ def test_every_note_in_the_repo_is_valid_and_its_links_exist():
     assert reference_problems(result.notes, set(NUTRIENTS), set(load_file())) == []
 
 
-def test_the_sample_note_is_a_draft_and_is_never_published():
+def test_a_draft_note_is_never_published():
     result = load_dir()
-    assert result.notes["fibre-intake-uk"].status == "draft"
-    assert all(n.slug != "fibre-intake-uk" for n in result.published())
+    drafts = {n.slug for n in result.notes.values() if n.status == "draft"}
+    assert not drafts & {n.slug for n in result.published()}
 
 
 def test_validate_cli_passes(capsys):
