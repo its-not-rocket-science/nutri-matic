@@ -25,12 +25,20 @@ each request then judges every note against today's date:
 - either of those: dropped from food-page links;
 - more than OVERDUE_FAIL_DAYS overdue: not served at all (CI would have
   failed the build long before; this covers a server that outlives it).
+
+Corrections (plan 4.3, 10 Q6). A published note carries the address that
+receives "Report a problem with this note" emails, and the reply time the
+owner commits to, from EVIDENCE_CORRECTIONS_EMAIL and
+EVIDENCE_CORRECTIONS_RESPONSE_DAYS. Both are optional: without a valid
+address the page shows no link. The page opens the reader's own email
+app (a mailto: link), so nothing is collected or tracked here.
 """
 
 from __future__ import annotations
 
 import logging
 import os
+import re
 from datetime import date
 from functools import lru_cache
 from pathlib import Path
@@ -53,6 +61,11 @@ router = APIRouter(prefix="/api/evidence-notes", tags=["evidence-notes"])
 ENABLED_ENV_VAR = "EVIDENCE_NOTES_ENABLED"
 NOTES_PATH: Path = NOTES_DIR
 NOT_AVAILABLE = "Evidence notes are not available."
+CORRECTIONS_EMAIL_ENV_VAR = "EVIDENCE_CORRECTIONS_EMAIL"
+CORRECTIONS_DAYS_ENV_VAR = "EVIDENCE_CORRECTIONS_RESPONSE_DAYS"
+# One address, nothing that could smuggle extra mailto: headers (?, &, ,)
+# or be decoded into a different mailbox by an email app (%).
+_EMAIL = re.compile(r"[A-Za-z0-9._+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+")
 
 
 def _today() -> date:
@@ -62,6 +75,22 @@ def _today() -> date:
 
 def notes_enabled() -> bool:
     return os.environ.get(ENABLED_ENV_VAR, "").strip().lower() in ("1", "true")
+
+
+def corrections_contact() -> tuple[str | None, int | None]:
+    """(address, reply time in working days) for "Report a problem", or
+    None for either when unset or invalid. An invalid value is logged and
+    ignored rather than shown, so a typo hides the link instead of
+    sending reports nowhere."""
+    email = os.environ.get(CORRECTIONS_EMAIL_ENV_VAR, "").strip() or None
+    if email is not None and not _EMAIL.fullmatch(email):
+        logger.warning("%s is not a single email address; the report link is hidden", CORRECTIONS_EMAIL_ENV_VAR)
+        email = None
+    raw_days = os.environ.get(CORRECTIONS_DAYS_ENV_VAR, "").strip()
+    days = int(raw_days) if raw_days.isdigit() and 0 < int(raw_days) <= 60 else None
+    if raw_days and days is None:
+        logger.warning("%s must be a whole number of working days from 1 to 60; ignored", CORRECTIONS_DAYS_ENV_VAR)
+    return email, (days if email else None)
 
 
 @lru_cache(maxsize=1)
@@ -157,6 +186,9 @@ class EvidenceNoteOut(EvidenceNoteSummaryOut):
     specialist_reviewer_name: str | None
     specialist_reviewer_credential: str | None
     changelog: list[ChangelogOut]
+    # "Report a problem with this note" (plan 4.3); null hides the link
+    corrections_email: str | None
+    corrections_response_days: int | None
 
 
 class WithdrawnEvidenceNoteOut(BaseModel):
@@ -244,6 +276,7 @@ def get_evidence_note(slug: str):
         raise HTTPException(status_code=404, detail="No published evidence note with that name.")
     specialist = note.specialist_reviewer
     under_review = note.under_review
+    corrections_email, corrections_days = corrections_contact()
     return EvidenceNoteOut(
         **_summary(note).model_dump(),
         verdict_plain=note.verdict_plain,
@@ -262,4 +295,5 @@ def get_evidence_note(slug: str):
         specialist_reviewer_name=specialist.name if specialist else None,
         specialist_reviewer_credential=specialist.credential if specialist else None,
         changelog=[ChangelogOut(date=c.date, change=c.change, substantive=c.substantive) for c in note.changelog],
+        corrections_email=corrections_email, corrections_response_days=corrections_days,
     )

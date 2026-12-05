@@ -119,6 +119,53 @@ def test_a_published_note_is_served_in_full(notes_dir, enabled):
     assert body["body"] == "The explanation."
 
 
+
+# --- corrections inbox (plan 4.3, 10 Q6) ------------------------------------------
+
+
+@pytest.fixture
+def no_inbox(monkeypatch):
+    monkeypatch.delenv(evidence.CORRECTIONS_EMAIL_ENV_VAR, raising=False)
+    monkeypatch.delenv(evidence.CORRECTIONS_DAYS_ENV_VAR, raising=False)
+
+
+def test_without_an_inbox_a_note_offers_no_report_link(notes_dir, enabled, no_inbox):
+    body = client.get("/api/evidence-notes/salt").json()
+    assert body["corrections_email"] is None and body["corrections_response_days"] is None
+
+
+def test_a_note_carries_the_corrections_address_and_reply_time(notes_dir, enabled, no_inbox, monkeypatch):
+    monkeypatch.setenv(evidence.CORRECTIONS_EMAIL_ENV_VAR, " corrections@example.org ")
+    monkeypatch.setenv(evidence.CORRECTIONS_DAYS_ENV_VAR, "10")
+    body = client.get("/api/evidence-notes/salt").json()
+    assert body["corrections_email"] == "corrections@example.org"
+    assert body["corrections_response_days"] == 10
+
+
+@pytest.mark.parametrize("value", ["not-an-address", "a@b", "a@example.org?cc=x@example.org",
+                                   "a@example.org,b@example.org", "a@example.org&body=x",
+                                   "reports%41@example.org"])
+def test_an_invalid_address_hides_the_link(notes_dir, enabled, no_inbox, monkeypatch, value):
+    monkeypatch.setenv(evidence.CORRECTIONS_EMAIL_ENV_VAR, value)
+    monkeypatch.setenv(evidence.CORRECTIONS_DAYS_ENV_VAR, "10")
+    body = client.get("/api/evidence-notes/salt").json()
+    assert body["corrections_email"] is None and body["corrections_response_days"] is None
+
+
+@pytest.mark.parametrize("value", ["0", "61", "ten", "-3", "2.5"])
+def test_an_invalid_reply_time_is_left_out(notes_dir, enabled, no_inbox, monkeypatch, value):
+    monkeypatch.setenv(evidence.CORRECTIONS_EMAIL_ENV_VAR, "corrections@example.org")
+    monkeypatch.setenv(evidence.CORRECTIONS_DAYS_ENV_VAR, value)
+    body = client.get("/api/evidence-notes/salt").json()
+    assert body["corrections_email"] == "corrections@example.org"
+    assert body["corrections_response_days"] is None
+
+
+def test_a_withdrawn_note_offers_no_report_link(notes_dir, enabled, no_inbox, monkeypatch):
+    monkeypatch.setenv(evidence.CORRECTIONS_EMAIL_ENV_VAR, "corrections@example.org")
+    body = client.get("/api/evidence-notes/old").json()
+    assert "corrections_email" not in body
+
 # --- staleness (PR 5) ---------------------------------------------------------
 
 from datetime import date

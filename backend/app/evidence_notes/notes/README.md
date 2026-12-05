@@ -48,6 +48,22 @@ verdict changes what readers see, so it needs a new
 withdrawal, MINOR otherwise). `validate` fails until you bump it, and its
 message gives the new `EVIDENCE_NOTES_FINGERPRINT` to record with it.
 
+When someone reports a problem (the "Report a problem with this note"
+link emails `EVIDENCE_CORRECTIONS_EMAIL`, see DEPLOYMENT.md):
+
+- Reply within the committed time (`EVIDENCE_CORRECTIONS_RESPONSE_DAYS`),
+  even if only to say it's being looked at. The subject names the note
+  and the `EVIDENCE_NOTES_VERSION` the reader saw.
+- Check the report against the note's sources, or the new source the
+  reader gives, as for any review. Reports are not evidence in
+  themselves.
+- If the note needs to change, fix it by pull request with a dated
+  changelog entry, never silently; mark a correction
+  `substantive: true`. If checking will take a while, add
+  `under_review` first.
+- Keep reporters' names and addresses out of the repo, changelog and
+  PRs. Describe the problem, not who found it.
+
 To withdraw a note, keep the file and set `status: withdrawn`,
 `withdrawn_on` (the date) and `withdrawn_reason` (one or two plain
 sentences: why it went, and where to look instead if anywhere). Add a
