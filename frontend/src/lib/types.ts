@@ -1112,7 +1112,18 @@ export interface EvidenceNoteSummary {
 	under_review: boolean;
 }
 
+/** GET /api/evidence-notes/{slug} for a withdrawn note (plan 4.3): only
+ * what it was, when and why it went; none of its content. */
+export interface WithdrawnEvidenceNote {
+	status: 'withdrawn';
+	slug: string;
+	title: string;
+	withdrawn_on: string;
+	withdrawn_reason: string;
+}
+
 export interface EvidenceNote extends EvidenceNoteSummary {
+	status: 'published';
 	verdict_plain: string;
 	evidence_breakdown: { design: string; certainty: string; finding: string }[];
 	agreement: string;

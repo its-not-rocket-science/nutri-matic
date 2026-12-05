@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bodyBlocks, reviewStatusLabel, TIER_LABELS } from './evidenceNotes';
+import { bodyBlocks, formatNoteDate, reviewStatusLabel, TIER_LABELS } from './evidenceNotes';
 
 describe('bodyBlocks', () => {
 	it('joins wrapped lines into paragraphs split by blank lines', () => {
@@ -41,6 +41,12 @@ describe('reviewStatusLabel', () => {
 	it('prefers "Under review" when a re-review is under way', () => {
 		expect(reviewStatusLabel({ review_overdue: true, under_review: true })).toBe('Under review');
 		expect(reviewStatusLabel({ review_overdue: false, under_review: true })).toBe('Under review');
+	});
+});
+
+describe('formatNoteDate', () => {
+	it('writes the date out in full, on the same day', () => {
+		expect(formatNoteDate('2026-12-01')).toBe('1 December 2026');
 	});
 });
 

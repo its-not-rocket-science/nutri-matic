@@ -33,6 +33,12 @@ export const NOT_SPECIALIST_REVIEWED = 'Not yet reviewed by a registered dietiti
 export const ABSENCE_RULE =
 	"If a food, nutrient or claim has no evidence note, it means we haven't reviewed it yet. It doesn't mean it's safe, unsafe, true or false.";
 
+/** A note date ("2026-12-01") as "1 December 2026", in local time so the
+ * day never shifts. */
+export function formatNoteDate(iso: string): string {
+	return new Date(`${iso}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
 /** Short staleness label for lists of notes (plan 4.3), or null when the
  * note is current. Under review wins: it says someone is already on it. */
 export function reviewStatusLabel(note: { review_overdue: boolean; under_review: boolean }): string | null {

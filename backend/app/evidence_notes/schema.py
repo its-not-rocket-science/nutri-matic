@@ -56,7 +56,11 @@ Front-matter fields (unknown keys are rejected, to catch typos):
     specialist_reviewer   null, or {name, credential, date}: a registered
                           dietitian or nutritionist (plan 4.1)
     status                draft | published | withdrawn
-    withdrawn_reason      required when status is withdrawn
+    withdrawn_reason      required when status is withdrawn, and only then:
+                          one or two plain sentences, shown on the note's
+                          URL in place of the note (plan 4.3)
+    withdrawn_on          ISO date of the withdrawal; required when status
+                          is withdrawn, and only then
     under_review          optional {since, reason}, published notes only:
                           a re-review is under way (the review fell due, or
                           new evidence came out). The note stays served,
@@ -127,7 +131,7 @@ FIELDS = frozenset({
     "slug", "title", "claim_statement", "verdict_plain", "tier", "evidence_breakdown", "agreement", "known",
     "not_known", "populations", "sensitive_topics", "cost_of_being_wrong", "sources", "further_viewing",
     "related", "reviewer", "review_date", "next_review_date", "specialist_reviewer", "status",
-    "withdrawn_reason", "under_review", "changelog",
+    "withdrawn_reason", "withdrawn_on", "under_review", "changelog",
 })
 _SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 _ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -215,6 +219,7 @@ class EvidenceNote:
     specialist_reviewer: SpecialistReview | None
     status: str
     withdrawn_reason: str
+    withdrawn_on: date | None
     under_review: UnderReview | None
     changelog: tuple[ChangelogEntry, ...]
     body: str
@@ -245,8 +250,13 @@ class LoadResult:
     warnings: list[str] = field(default_factory=list)
 
     def published(self) -> list[EvidenceNote]:
-        """The only notes any page or API may ever serve."""
+        """The only notes any page or API may ever serve in full."""
         return [n for n in self.notes.values() if n.status == "published"]
+
+    def withdrawn(self) -> list[EvidenceNote]:
+        """Withdrawn notes. Only their title, date and reason may be served,
+        so a link to one says why it went rather than breaking (plan 4.3)."""
+        return [n for n in self.notes.values() if n.status == "withdrawn"]
 
 
 def _host(url: str) -> str:
@@ -551,7 +561,15 @@ def parse_note(
         c.problem("touches a sensitive topic or has a higher cost of being wrong, so it needs "
                   "specialist_reviewer before it can be published (plan 4.2)")
 
-    withdrawn_reason = c.text(data.get("withdrawn_reason"), "withdrawn_reason", required=status == "withdrawn")
+    withdrawn = status == "withdrawn"
+    withdrawn_reason = c.text(data.get("withdrawn_reason"), "withdrawn_reason", required=withdrawn)
+    withdrawn_on = c.day(data.get("withdrawn_on"), "withdrawn_on", required=withdrawn, past=True)
+    if status and not withdrawn:
+        for key in ("withdrawn_reason", "withdrawn_on"):
+            if data.get(key) not in (None, ""):
+                c.problem(f"{key} is only for a withdrawn note (status: withdrawn)")
+    if withdrawn and withdrawn_on and review_date and withdrawn_on < review_date:
+        c.problem("withdrawn_on must not be before review_date")
 
     changelog: list[ChangelogEntry] = []
     for i, item in enumerate(c.records(data.get("changelog"), "changelog", ("date", "change", "substantive"))):
@@ -589,7 +607,7 @@ def parse_note(
         sources=tuple(sources), further_viewing=tuple(viewing), related_nutrients=related_nutrients,
         related_canonical_foods=related_foods, reviewer=reviewer, review_date=review_date,
         next_review_date=next_review, specialist_reviewer=specialist, status=status,
-        withdrawn_reason=withdrawn_reason, under_review=under_review, changelog=tuple(changelog), body=body,
+        withdrawn_reason=withdrawn_reason, withdrawn_on=withdrawn_on, under_review=under_review, changelog=tuple(changelog), body=body,
     )
     return note, [], c.warnings
 

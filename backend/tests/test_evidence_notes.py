@@ -110,6 +110,13 @@ def test_a_complete_published_note_passes():
     ({"next_review_date": "2026-11-01"}, "next_review_date must be after review_date"),
     ({"next_review_date": "2029-01-01"}, "more than 24 months after review_date"),
     ({"status": "withdrawn"}, "withdrawn_reason is required"),
+    ({"status": "withdrawn", "withdrawn_reason": "x"}, "withdrawn_on is required"),
+    ({"withdrawn_reason": "Superseded."}, "withdrawn_reason is only for a withdrawn note"),
+    ({"withdrawn_on": "2026-12-01"}, "withdrawn_on is only for a withdrawn note"),
+    ({"status": "withdrawn", "withdrawn_reason": "x", "withdrawn_on": "2027-01-01"},
+     "withdrawn_on 2027-01-01 is in the future"),
+    ({"status": "withdrawn", "withdrawn_reason": "x", "withdrawn_on": "2026-11-01"},
+     "withdrawn_on must not be before review_date"),
     ({"cost_of_being_wrong": {"level": "huge", "reason": "x"}}, "cost_of_being_wrong.level 'huge'"),
     ({"sensitive_topics": ["dieting"]}, "sensitive_topics 'dieting' is not one of"),
 ])
@@ -286,7 +293,7 @@ def test_under_review_rules(under_review, expected):
 
 @pytest.mark.parametrize("status, extra", [
     ("draft", {"reviewer": "PENDING", "review_date": ""}),
-    ("withdrawn", {"withdrawn_reason": "Superseded."}),
+    ("withdrawn", {"withdrawn_reason": "Superseded.", "withdrawn_on": "2026-12-01"}),
 ])
 def test_only_a_published_note_can_be_under_review(status, extra):
     data = _with(status=status, under_review={"since": "2026-12-01", "reason": "x"}, **extra)
@@ -308,9 +315,18 @@ def test_updated_on_is_the_latest_substantive_change():
 
 def test_an_overdue_draft_or_withdrawn_note_does_not_fail():
     draft = _with(status="draft", next_review_date="2027-01-01")
-    withdrawn = _with(status="withdrawn", withdrawn_reason="Superseded.", next_review_date="2027-01-01")
+    withdrawn = _with(status="withdrawn", withdrawn_reason="Superseded.", withdrawn_on="2026-12-01",
+                      next_review_date="2027-01-01")
     assert _problems(draft, today=date(2028, 6, 1)) == []
     assert _problems(withdrawn, today=date(2028, 6, 1)) == []
+
+
+def test_a_withdrawn_note_keeps_its_date_and_reason():
+    data = _with(status="withdrawn", withdrawn_reason="A new SACN report changed the advice.",
+                 withdrawn_on="2026-12-01")
+    note, problems, _ = _parse(data)
+    assert problems == []
+    assert (note.withdrawn_on, note.withdrawn_reason) == (date(2026, 12, 1), "A new SACN report changed the advice.")
 
 
 def test_a_published_note_cannot_contain_todo():

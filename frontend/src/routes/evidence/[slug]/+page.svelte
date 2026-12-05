@@ -2,11 +2,19 @@
 	import { page } from '$app/state';
 	import { api, HttpError } from '#lib/api.ts';
 	import EvidenceNote from '#lib/components/EvidenceNote.svelte';
-	import type { EvidenceNote as Note } from '#lib/types.ts';
+	import EvidenceNoteWithdrawn from '#lib/components/EvidenceNoteWithdrawn.svelte';
+	import type { EvidenceNote as Note, WithdrawnEvidenceNote } from '#lib/types.ts';
 
-	/** One evidence note. 404 means the feature is off, or the note isn't
-	 * published; both read the same to the visitor. */
-	let note: Note | null = $state(null);
+	/** One evidence note, or why it was withdrawn. 404 means the feature is
+	 * off, or the note isn't published; both read the same to the visitor. */
+	let note = $state<Note | WithdrawnEvidenceNote | null>(null);
+	const pageTitle = $derived(
+		!note
+			? 'What the evidence says'
+			: note.status === 'withdrawn'
+				? `${note.title} — withdrawn evidence note`
+				: `${note.title} — what the evidence says`
+	);
 	let notFound = $state(false);
 	let error: string | null = $state(null);
 	let loading = $state(true);
@@ -40,7 +48,7 @@
 </script>
 
 <svelte:head>
-	<title>{note ? `${note.title} — what the evidence says` : 'What the evidence says'} — Nutri-Matic</title>
+	<title>{pageTitle} — Nutri-Matic</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
@@ -52,6 +60,8 @@
 	<p>This evidence note isn't available.</p>
 {:else if error}
 	<p class="error">{error}</p>
+{:else if note?.status === 'withdrawn'}
+	<EvidenceNoteWithdrawn {note} />
 {:else if note}
 	<EvidenceNote {note} />
 {/if}

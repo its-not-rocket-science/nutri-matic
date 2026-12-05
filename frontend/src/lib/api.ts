@@ -23,6 +23,7 @@ import type {
 	DietaryVocabulary,
 	EvidenceNote,
 	EvidenceNoteSummary,
+	WithdrawnEvidenceNote,
 	FilterKeysResponse,
 	FilterScope,
 	Food,
@@ -222,7 +223,7 @@ export const api = {
 	listEvidenceNotesForFood: (foodId: number) =>
 		request<EvidenceNoteSummary[]>(`/api/evidence-notes/for-food/${foodId}`),
 	getEvidenceNote: (slug: string) =>
-		request<EvidenceNote>(`/api/evidence-notes/${encodeURIComponent(slug)}`),
+		request<EvidenceNote | WithdrawnEvidenceNote>(`/api/evidence-notes/${encodeURIComponent(slug)}`),
 
 	register: (email: string, password: string) =>
 		request<TokenResponse>('/api/auth/register', { method: 'POST', body: JSON.stringify({ email, password }) }),

@@ -1,6 +1,8 @@
 """Read-only evidence notes (docs/plans/evidence-tiers-plan.md, PR 2).
 
-Serves published notes only, never drafts or withdrawn notes. Public and
+Serves published notes in full, and for a withdrawn note only its title,
+date and reason, so old links say why it went (plan 4.3). Never drafts.
+Public and
 unauthenticated: a note reads the same for everyone and nothing about the
 reader is used or recorded (plan 6.5, 8).
 
@@ -32,6 +34,7 @@ import os
 from datetime import date
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -61,16 +64,16 @@ def notes_enabled() -> bool:
 
 
 @lru_cache(maxsize=1)
-def _loaded() -> dict[str, EvidenceNote]:
-    """Published notes, loaded once per process. Invalid files fail closed:
-    nothing is served and the problem is logged (CI should have caught it).
-    Review dates are judged per request in `_published`, not here."""
+def _loaded() -> tuple[dict[str, EvidenceNote], dict[str, EvidenceNote]]:
+    """(published, withdrawn) notes, loaded once per process. Invalid files
+    fail closed: nothing is served and the problem is logged (CI should have
+    caught it). Review dates are judged per request in `_published`."""
     try:
         result = load_dir(NOTES_PATH, strict_review_dates=False)
     except EvidenceNoteError as e:
         logger.error("evidence_notes_invalid: %s", e)
-        return {}
-    return {n.slug: n for n in result.published()}
+        return {}, {}
+    return {n.slug: n for n in result.published()}, {n.slug: n for n in result.withdrawn()}
 
 
 def _published() -> dict[str, EvidenceNote]:
@@ -78,7 +81,7 @@ def _published() -> dict[str, EvidenceNote]:
     review that they must not be shown (plan 4.3)."""
     today = _today()
     servable = {}
-    for slug, note in _loaded().items():
+    for slug, note in _loaded()[0].items():
         if note.review_expired(today):
             logger.warning("evidence_note_review_expired: %s due %s", slug, note.next_review_date)
         else:
@@ -129,6 +132,7 @@ class EvidenceNoteSummaryOut(BaseModel):
 
 
 class EvidenceNoteOut(EvidenceNoteSummaryOut):
+    status: Literal["published"] = "published"
     verdict_plain: str
     evidence_breakdown: list[EvidenceItemOut]
     agreement: str
@@ -149,6 +153,18 @@ class EvidenceNoteOut(EvidenceNoteSummaryOut):
     specialist_reviewer_name: str | None
     specialist_reviewer_credential: str | None
     changelog: list[ChangelogOut]
+
+
+class WithdrawnEvidenceNoteOut(BaseModel):
+    """What a withdrawn note's URL serves (plan 4.3): enough to say what it
+    was and why it went, and nothing of the withdrawn content itself (no
+    verdict, tier or sources), so none of it can still be relied on."""
+
+    status: Literal["withdrawn"] = "withdrawn"
+    slug: str
+    title: str
+    withdrawn_on: date
+    withdrawn_reason: str
 
 
 def _summary(note: EvidenceNote) -> EvidenceNoteSummaryOut:
@@ -209,10 +225,17 @@ def evidence_notes_for_food(food_id: int, db: Session = Depends(get_db)):
     return [_summary(n) for n in sorted(related, key=lambda n: (_TIER_ORDER[n.tier], n.title.lower()))]
 
 
-@router.get("/{slug}", response_model=EvidenceNoteOut)
+@router.get("/{slug}", response_model=EvidenceNoteOut | WithdrawnEvidenceNoteOut)
 def get_evidence_note(slug: str):
+    """A published note in full (`status: "published"`), or a withdrawn
+    note's title, date and reason (`status: "withdrawn"`)."""
     note = _require_enabled().get(slug)
     if note is None:
+        withdrawn = _loaded()[1].get(slug)
+        if withdrawn is not None and withdrawn.withdrawn_on is not None:
+            return WithdrawnEvidenceNoteOut(slug=withdrawn.slug, title=withdrawn.title,
+                                            withdrawn_on=withdrawn.withdrawn_on,
+                                            withdrawn_reason=withdrawn.withdrawn_reason)
         raise HTTPException(status_code=404, detail="No published evidence note with that name.")
     specialist = note.specialist_reviewer
     under_review = note.under_review

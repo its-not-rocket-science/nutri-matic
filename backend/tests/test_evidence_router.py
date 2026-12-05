@@ -40,7 +40,8 @@ def notes_dir(tmp_path, monkeypatch):
     (tmp_path / "salt.md").write_text(_note("salt"), encoding="utf-8")
     (tmp_path / "fibre.md").write_text(_note("fibre", status="draft", reviewer="PENDING", review_date=""),
                                        encoding="utf-8")
-    (tmp_path / "old.md").write_text(_note("old", status="withdrawn", withdrawn_reason="Superseded."),
+    (tmp_path / "old.md").write_text(_note("old", status="withdrawn", withdrawn_reason="Superseded.",
+                                           withdrawn_on="2026-12-01"),
                                      encoding="utf-8")
     monkeypatch.setattr(evidence, "NOTES_PATH", tmp_path)
     evidence._loaded.cache_clear()
@@ -78,9 +79,28 @@ def test_only_published_notes_are_listed(notes_dir, enabled):
     }
 
 
-@pytest.mark.parametrize("slug", ["fibre", "old", "missing"])
-def test_drafts_withdrawn_and_unknown_notes_are_404(notes_dir, enabled, slug):
+@pytest.mark.parametrize("slug", ["fibre", "missing"])
+def test_drafts_and_unknown_notes_are_404(notes_dir, enabled, slug):
     assert client.get(f"/api/evidence-notes/{slug}").status_code == 404
+
+
+def test_a_withdrawn_note_serves_only_its_title_date_and_reason(notes_dir, enabled):
+    res = client.get("/api/evidence-notes/old")
+    assert res.status_code == 200
+    # nothing of the withdrawn content: no verdict, tier, sources or body
+    assert res.json() == {
+        "status": "withdrawn", "slug": "old", "title": '"A claim about old"',
+        "withdrawn_on": "2026-12-01", "withdrawn_reason": "Superseded.",
+    }
+
+
+def test_a_withdrawn_note_is_404_while_the_flag_is_off(notes_dir, monkeypatch):
+    monkeypatch.delenv(evidence.ENABLED_ENV_VAR, raising=False)
+    assert client.get("/api/evidence-notes/old").status_code == 404
+
+
+def test_a_published_note_says_it_is_published(notes_dir, enabled):
+    assert client.get("/api/evidence-notes/salt").json()["status"] == "published"
 
 
 def test_a_published_note_is_served_in_full(notes_dir, enabled):
@@ -166,8 +186,11 @@ def test_each_repo_note_is_served_exactly_when_it_is_published(monkeypatch, enab
         listed = {n["slug"] for n in client.get("/api/evidence-notes").json()}
         assert listed == {n.slug for n in repo.published()}
         for note in repo.notes.values():
-            status = client.get(f"/api/evidence-notes/{note.slug}").status_code
-            assert status == (200 if note.status == "published" else 404), note.slug
+            res = client.get(f"/api/evidence-notes/{note.slug}")
+            if note.status == "draft":
+                assert res.status_code == 404, note.slug
+            else:
+                assert res.status_code == 200 and res.json()["status"] == note.status, note.slug
     finally:
         evidence._loaded.cache_clear()
 
@@ -235,6 +258,8 @@ def linked_notes(tmp_path, monkeypatch):
         sources=[{"type": "animal", "citation": "A study.", "url": "https://doi.org/x", "accessed": "2026-11-30",
                   "used_for": "x"}],
         next_review_date="2027-11-30"), encoding="utf-8")
+    (tmp_path / "oils-gone.md").write_text(_note("oils-gone", status="withdrawn", withdrawn_reason="Wrong.",
+                                                 withdrawn_on="2026-12-01", related=oils), encoding="utf-8")
     (tmp_path / "oils-draft.md").write_text(_note("oils-draft", status="draft", reviewer="PENDING", review_date="",
                                                   related=oils), encoding="utf-8")
     (tmp_path / "salt.md").write_text(_note("salt", related={"nutrients": ["sodium"], "canonical_foods": []}),
@@ -254,7 +279,7 @@ def test_a_food_gets_published_notes_for_its_canonical_food(catalogue, linked_no
     # sunflower is the canonical's default food, rapeseed a reviewed member
     res = _for_food(catalogue[which])
     assert res.status_code == 200
-    # established first; the speculative note comes last; the draft never
+    # established first; the speculative note comes last; drafts and withdrawn notes never
     assert [n["slug"] for n in res.json()] == ["oils", "oils-future"]
     assert [n["tier"] for n in res.json()] == ["established", "speculative"]
 
