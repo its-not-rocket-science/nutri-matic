@@ -204,12 +204,14 @@ sources:
 further_viewing: []
 related:
   nutrients: [protein]
-reviewer: PENDING
-review_date: ""
+reviewer: Paul Schleifer
+review_date: 2026-12-05
 next_review_date: 2027-12-01
 specialist_reviewer: null
-status: draft
-changelog: []
+status: published
+changelog:
+  - date: 2026-12-05
+    change: First published, after editorial review of the sources and wording.
 ---
 
 A common piece of advice is that you need a good serving of protein at every meal to build or
