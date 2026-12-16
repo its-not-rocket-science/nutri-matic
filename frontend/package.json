@@ -19,9 +19,9 @@
 		"@sveltejs/adapter-vercel": "^7.0.5",
 		"@sveltejs/kit": "^3.4.1",
 		"@sveltejs/vite-plugin-svelte": "^7.3.2",
-		"@types/node": "^24.19.4",
+		"@types/node": "^24.19.5",
 		"svelte": "^5.59.2",
-		"svelte-check": "^4.7.8",
+		"svelte-check": "^4.8.0",
 		"typescript": "^6.0.3",
 		"vite": "^8.4.0",
 		"vitest": "^4.1.12"
