@@ -47,8 +47,8 @@ evidence_breakdown:
     certainty: not_graded
     finding: >-
       In a crossover study at a university hospital in Japan (Hamano 2024), 9 men with overweight or obesity ate
-      ultra-processed or non-ultra-processed diets matched for calories and main nutrients for one
-      week each. They ate about 800 kcal a day more and gained 1.1 kg more on the ultra-processed
+      ultra-processed or non-ultra-processed diets for one week each. The diets were designed to be
+      matched for calories and main nutrients. They ate about 800 kcal a day more and gained 1.1 kg more on the ultra-processed
       diet, and chewed less per calorie.
   - design: rct
     certainty: not_graded
