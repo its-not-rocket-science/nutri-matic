@@ -5,7 +5,12 @@
 # recommendations sections; the full text, partly read, of Lane and
 # colleagues (2024), Hall and colleagues (2019) and Dicken and colleagues
 # (2025); and the abstract of Hamano and colleagues (2024), read on
-# 2026-12-06.
+# 2026-12-06. SACN members' interests were checked on 2026-12-21 in the
+# registers in SACN's annual reports for 2023 and 2024 (main committee
+# entries) and the declarations in the minutes of SACN's meetings from
+# June 2022 to March 2025, including the notes
+# of the three meetings on the 2023 statement (December 2022, February and
+# April 2023).
 slug: ultra-processed-food
 title: '"Ultra-processed food is harmful in itself, not just because of its nutrients"'
 claim_statement: >-
@@ -33,11 +38,11 @@ evidence_breakdown:
     certainty: not_graded
     finding: >-
       In a metabolic ward trial (Hall 2019), 20 adults ate as much as they wanted of an
-      ultra-processed or an unprocessed diet for two weeks each. The meals offered were matched for
-      calories, sugar, salt, fibre and the main nutrients. On the ultra-processed diet people ate
-      about 500 kcal a day more and gained about 0.9 kg; on the unprocessed diet they lost about
-      0.9 kg. The solid foods in the ultra-processed diet were more energy dense, and it had more
-      saturated fat, so the diets weren't identical.
+      ultra-processed or an unprocessed diet for two weeks each. The diets were designed to be
+      matched for the calories, sugar, salt, fibre and main nutrients on offer. On the
+      ultra-processed diet people ate about 500 kcal a day more and gained about 0.9 kg; on the
+      unprocessed diet they lost about 0.9 kg. The match wasn't complete: leaving out drinks, the food in the ultra-processed diet
+      was more energy dense, and that diet had more saturated fat.
   - design: rct
     certainty: not_graded
     finding: >-
@@ -85,6 +90,11 @@ not_known:
     eating faster and chewing less, and how tasty the food is, but the trials weren't designed to
     tell them apart.
   - >-
+    Which people or groups, if any, are most affected. The evidence doesn't establish this. The
+    three trials were short and small (20, 9 and 55 people) and took in limited groups: one
+    included only men, and two only adults with overweight or obesity. SACN's 2023 statement also
+    says information on population subgroups is limited.
+  - >-
     Whether all ultra-processed foods are alike. SACN's 2025 update found that links with poor
     health were consistent for meat and animal products and for sweetened drinks, absent for
     vegetarian meat alternatives in the studies it reviewed, and mixed for many other kinds.
@@ -93,8 +103,7 @@ not_known:
     of charge, and the US trial was on a metabolic ward.
   - >-
     We read the SACN reports in their summary, conclusions and recommendations sections, the
-    umbrella review and two trials in part, and only the abstract of the Japanese trial. We haven't
-    checked the declared interests of SACN's members.
+    umbrella review and two trials in part, and only the abstract of the Japanese trial.
 populations:
   - >-
     If you have a medical condition or follow a diet set by your care team, ask them before making
@@ -116,7 +125,17 @@ sources:
     used_for: >-
       The state of the evidence, the problems with the NOVA classification, and SACN's conclusion
       that the links need treating with caution (summary and conclusions read in the full report).
-      A scoping review, not a full risk assessment. Members' declared interests not checked.
+      A scoping review, not a full risk assessment. Interests, from SACN's 2023 register and meeting
+      minutes: of the three members who supported the drafting, one is a former Unilever employee who
+      held Unilever shares and did paid consultancy for food and ingredient companies including
+      Unilever, Tate & Lyle and Cargill; one had research funding from Danone and the Almond Board of
+      California and a paid Danone talk, and was researching ultra-processed food; the third listed
+      no food company links that year, though the 2024 register adds a public grant, begun in 2021,
+      for a trial whose recipe boxes are funded by Gousto. Among other members, the deputy chair and
+      four others had research funding from food industry bodies or companies (dairy, meat, almonds,
+      infant formula and catering), and one held Sainsbury's shares and was a paid consultant to a
+      food retail group. The chair listed no food company links. The minutes we read
+      don't record anyone being excluded from the processed food discussions.
   - type: guideline
     citation: >-
       Scientific Advisory Committee on Nutrition (2025). Processed foods and health: SACN's rapid
@@ -127,7 +146,14 @@ sources:
       The updated conclusions, the findings by food type, and SACN's recommendation on processed
       foods high in calories, saturated fat, salt and sugar (summary, conclusions and
       recommendations read in the full report). SACN says it didn't assess the quality of the
-      studies in this update. Members' declared interests not checked.
+      studies in this update. Interests, from SACN's 2024 register and meeting minutes: 10 of the 17
+      main committee members had at least one link in 2023 or 2024 with food, drink, diet or
+      supplement companies or related drug companies. They included the member with Unilever shares
+      and paid consultancy, mostly on sweeteners, and one with research funding from Danone, Yakult
+      and nut industry bodies. No member was employed by industry. When SACN discussed the update,
+      three members declared their own research on ultra-processed food or emulsifiers. The minutes we
+      read record the consultant not taking part in the discussions of sweeteners, but nobody being
+      excluded from the discussion of processed food.
   - type: systematic_review
     citation: >-
       Lane MM, Gamage E, Du S, et al (2024). Ultra-processed food exposure and adverse health
@@ -177,12 +203,14 @@ sources:
       ultra-processed food; the senior author has been an Eli Lilly employee and shareholder since
       May 2023; other authors declared payments from drug companies.
 further_viewing: []
-reviewer: PENDING
-review_date: ""
+reviewer: Paul Schleifer
+review_date: 2026-12-06
 next_review_date: 2027-12-01
 specialist_reviewer: null
-status: draft
-changelog: []
+status: published
+changelog:
+  - date: 2026-12-06
+    change: First published, after editorial review of the sources and wording.
 ---
 
 "Ultra-processed food" usually means food in the most processed group of the NOVA system, which
