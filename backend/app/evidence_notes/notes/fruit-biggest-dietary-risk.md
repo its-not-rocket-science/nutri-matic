@@ -299,7 +299,7 @@ study says its reference amounts are for modelling and aren't recommendations.
 
 The study also grades its own evidence. Of its 44 links between a diet factor and a disease, 38
 were rated weak (one or two stars out of five) and none strong. For fruit, the links with lung
-cancer and ischaemic stroke were rated moderate and the rest weak, and four of the six were flagged
+cancer and ischaemic stroke were rated moderate and the rest weak, and three of the six were flagged
 for possible publication bias. The authors say the ratings should guide how confident to be in
 each link, not set a precise ranking of causes. Its uncertainty ranges for fruit and for sodium
 overlap widely, and it says its sodium estimate may be too low. An earlier version of the same
