@@ -2,7 +2,9 @@
 # Drafted on 2026-12-22. Facts are from the full text of the main paper
 # by the GBD 2023 Diet Collaborators (2026), read to the end of the
 # discussion, with its funding, acknowledgements and declarations of
-# interests; its two appendices were not read. Also from the full text,
+# interests; appendix 1's dietary-risk methods and fruit tables, appendix 2's
+# contents, and the Burden of Proof study-citation downloads for all six fruit
+# and disease pairs. Also from the full text,
 # partly read, of Aune and colleagues (2017); the abstracts of Halvorsen
 # and colleagues (2021), Vieira and colleagues (2016), Hartley and
 # colleagues (2013), Toh and colleagues (2020), Appel and colleagues (1997),
@@ -33,9 +35,10 @@ evidence_breakdown:
       (38.3 million, range 6.8 to 91.7 million) and low whole grains. The study rated the strength of
       evidence for each of its 44 diet and disease pairs from one to five stars: 11 got one star, 27
       two and six three, and none four or five. For fruit, lung cancer and ischaemic stroke got
-      three stars, and heart disease, type 2 diabetes and two kinds of bleeding stroke two. Four of
-      the six fruit pairs were flagged for possible publication bias. All the risk estimates come
-      from cohort studies.
+      three stars, and heart disease, type 2 diabetes and two kinds of bleeding stroke two. Three of
+      the six fruit and disease pairs were flagged for possible publication bias: ischaemic stroke
+      and both kinds of bleeding stroke, which use the same model and input studies. All the risk
+      estimates come from cohort studies.
   - design: meta_analysis
     certainty: not_graded
     finding: >-
@@ -125,8 +128,12 @@ not_known:
     foods or whole dietary patterns, and says the effect of whole diets may be larger than that of
     single foods.
   - >-
-    Which reviews the study used for its fruit risk estimates. They are listed in its appendix,
-    which we haven't read.
+    How much the GBD team's own systematic searches overlap with the three separate reviews
+    summarised in this note. The appendix does not name a single input review for each fruit curve:
+    it says the model uses individual study estimates found through systematic reviews and points
+    to the Burden of Proof tool, whose citation downloads list the underlying cohort papers. Aune,
+    Halvorsen and Vieira are useful independent summaries, but they are not confirmed as the GBD
+    model's input reviews.
 populations: []
 sensitive_topics: []
 cost_of_being_wrong:
@@ -148,8 +155,14 @@ sources:
       The ranking of diet factors, the star ratings and publication bias flags for each fruit pair,
       the fruit definition and reference amount, the share of people reaching it, its statement
       that reference amounts aren't guidelines, its caution against using star ratings to rank
-      causes, and its limitations (full text of the main paper; the appendices were not read). A
-      modelling study whose risk estimates come from meta-regression of cohort studies. Funded by
+      causes, and its limitations (full main paper; appendix 1's dietary-risk methods, model
+      specifications and publication-bias table; appendix 2 inspected and found to cover
+      collaborators, affiliations and contributions rather than fruit inputs; and the Burden of
+      Proof study-citation downloads for all six fruit and disease pairs). The appendix says input
+      data were individual study estimates identified through systematic reviews; the downloads
+      list cohort papers rather than naming Aune, Halvorsen or Vieira as input reviews. A modelling
+      study whose risk estimates come from meta-regression of cohort studies. Published under CC BY
+      4.0. Funded by
       the Gates Foundation, which had no role in the study. Most declared interests we read were
       with drug companies or public research funders, outside the submitted work. One author
       reports a grant to their institution from dsm-firmenich and consulting and lecture fees from
