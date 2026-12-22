@@ -17,9 +17,9 @@ title: '"Not eating enough fruit is the biggest dietary cause of disease"'
 claim_statement: >-
   Of all the ways diets fall short, eating too little fruit causes more disease than any other.
 verdict_plain: >-
-  Partly supported, but "biggest cause" goes further than the evidence. A large global modelling
-  study puts low fruit intake first among 15 diet factors for disease burden, and studies that
-  follow people over time consistently link eating more fruit with less heart disease and stroke.
+  The ranking is shown; "biggest cause" is not. A large global modelling study puts low fruit
+  intake first among 15 diet factors for disease burden, and studies that follow people over time
+  consistently link eating more fruit with less heart disease and stroke.
   But almost all of that evidence is observational, the study rates most of the fruit links as weak
   evidence, and it says its ratings shouldn't be used to rank diet factors as causes. The ranking
   also depends on how far people fall short of the study's reference amount, so it says nothing
