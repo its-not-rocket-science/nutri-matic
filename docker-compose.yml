@@ -106,6 +106,15 @@ services:
       # server's own .env file / host secret manager when an operator
       # actually wants this diagnostic reachable.
       OPS_DIAGNOSTIC_TOKEN: ${OPS_DIAGNOSTIC_TOKEN:-}
+      # Evidence notes (app/routers/evidence.py). Off unless the server's
+      # .env sets EVIDENCE_NOTES_ENABLED=1; unset or empty gives "0", so
+      # every /api/evidence-notes route answers 404. Do not switch it on
+      # until the launch gates in DEPLOYMENT.md are met. The corrections
+      # address and reply time are optional: empty means no "Report a
+      # problem" link and no reply time, the app's own defaults.
+      EVIDENCE_NOTES_ENABLED: ${EVIDENCE_NOTES_ENABLED:-0}
+      EVIDENCE_CORRECTIONS_EMAIL: ${EVIDENCE_CORRECTIONS_EMAIL:-}
+      EVIDENCE_CORRECTIONS_RESPONSE_DAYS: ${EVIDENCE_CORRECTIONS_RESPONSE_DAYS:-}
       # Turns on the backend's production-only startup checks: a missing
       # JWT_SECRET or REDIS_URL stops startup. See DEPLOYMENT.md.
       APP_ENV: production
