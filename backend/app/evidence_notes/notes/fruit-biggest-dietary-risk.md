@@ -15,10 +15,12 @@
 # funding and interests statements of Vieira (2016), Hartley (2013) and the
 # GBD 2017 paper (read in full); a search of Europe PMC for fruit trials and
 # reviews of trials published from 2020 to 2026; and the abstracts and
-# funding and interests statements of Wang and colleagues (2021), Ren and
-# colleagues (2023), Sullivan and colleagues (2020) and Preiss and
-# colleagues (2026). The full texts of Appel (1997), John (2002) and Toh
-# (2020) were blocked or paywalled, so their interests remain unchecked.
+# funding and interests statements of Wang and colleagues (2021), Sullivan
+# and colleagues (2020), Zingales and colleagues (2025) and Preiss and
+# colleagues (2026). The full texts of Appel (1997) and John (2002), and the
+# SACN 2015 annual report's membership and declarations of interest, were
+# rechecked on 2026-12-23. Toh (2020) remains paywalled; its interests are
+# unchecked, but its 2021 corrigendum was read.
 slug: fruit-biggest-dietary-risk
 title: '"Not eating enough fruit is the biggest dietary cause of disease"'
 claim_statement: >-
@@ -95,23 +97,23 @@ evidence_breakdown:
   - design: meta_analysis
     certainty: not_graded
     finding: >-
-      Newer reviews of trials of fruit alone also looked only at risk factors. A review of 45
+      A newer review of trials of fruit alone also looked only at risk factors. A review of 45
       trials of berries, citrus and cherries lasting a week or more (Wang 2021), many using juices
       or powders rather than whole fruit, found that berry products lowered blood pressure
       slightly; in subgroups the fall was limited to cranberry and cherry juice, and no other
-      fruit showed clear benefits. A review of 19 trials in 888 people with diabetes (Ren 2023)
-      found that eating fruit lowered fasting blood sugar but made no clear difference to longer-term
-      blood sugar (HbA1c).
+      fruit showed clear benefits.
   - design: rct
     certainty: not_graded
     finding: >-
-      Two recent trials of specific fruits were funded by the industry bodies for those fruits. In
-      an 8-week feeding trial in 82 adults with prediabetes (Preiss 2026), adding an avocado and a
-      cup of mango a day improved a measure of blood vessel function compared with a control diet;
-      most other measures didn't differ. In a 4-week crossover trial in 55 adults at raised risk
-      (Sullivan 2020), a daily portion of mixed dried fruit didn't improve blood fats, blood vessel
-      measures or inflammation compared with a carbohydrate-matched snack, and fasting blood sugar
-      was slightly higher.
+      In an 8-week crossover trial in 38 adults who usually ate little fruit (Zingales 2025), two
+      cups a day of six common whole fruits showed no consistent benefit for cardiovascular risk
+      factors compared with restricting fruit. Two trials of specific fruits were funded by the
+      industry bodies for those fruits. In an 8-week feeding trial in 82 adults with prediabetes
+      (Preiss 2026), adding an avocado and a cup of mango a day improved a measure of blood vessel
+      function compared with a control diet; most other measures didn't differ. In a 4-week
+      crossover trial in 55 adults at raised risk (Sullivan 2020), a daily portion of mixed dried
+      fruit didn't improve blood fats, blood vessel measures or inflammation compared with a
+      carbohydrate-matched snack, and fasting blood sugar was slightly higher.
 agreement: >-
   The global burden studies agree that low fruit intake is one of the leading diet factors: the GBD
   2017 study also put it among the top three, though behind sodium and whole grains. They differ on
@@ -134,8 +136,9 @@ known:
     Cohort studies consistently link eating more fruit with lower risk of heart disease and stroke.
   - >-
     Short trials of fruit and vegetables together show small falls in blood pressure; trials of
-    single fruits show mixed effects on risk factors. No trial we found, including in a search of
-    trials published from 2020 to 2026, tested fruit against heart attacks, strokes or deaths.
+    fruit alone show mixed effects on risk factors. No trial we found, including in a targeted (not
+    systematic) search of trials published from 2020 to 2026, tested fruit against heart attacks,
+    strokes or deaths.
   - >-
     The study's fruit measure counts fresh, frozen, cooked, canned and dried fruit, and leaves out
     fruit juice and salted or pickled fruit.
@@ -263,7 +266,8 @@ sources:
     used_for: >-
       The size, length and blood pressure result of the fruit-and-vegetables diet in the DASH trial
       (abstract only). Its Europe PMC record lists US National Heart, Lung, and Blood Institute
-      grants; competing interests not checked (the journal page was blocked to us).
+      grants. The paper also thanks 20 food companies for donating food, including Dole, Coca-Cola
+      Foods, Dannon, Ocean Spray and Sunkist. It contains no competing-interests statement.
   - type: rct
     citation: >-
       John JH, Ziebland S, Yudkin P, et al (2002). Effects of fruit and vegetable consumption on
@@ -272,9 +276,8 @@ sources:
     url: https://doi.org/10.1016/S0140-6736(02)98858-6
     accessed: 2026-12-22
     used_for: >-
-      The size, length, change in intake and blood pressure result of the UK trial (abstract only).
-      Funding and competing interests not checked: they aren't in the abstract or its Europe PMC
-      record, and the full text is paywalled.
+      The size, length, change in intake and blood pressure result of the UK trial (full text).
+      Funded by the British Heart Foundation; the authors declared no conflicts of interest.
   - type: meta_analysis
     citation: >-
       Toh DWK, Koh ES, Kim JE (2020). Incorporating healthy dietary changes in addition to an
@@ -285,8 +288,10 @@ sources:
     accessed: 2026-12-22
     used_for: >-
       The effect of more than three servings of fruit and vegetables a day on blood fats and blood
-      pressure in trials (abstract only). Funding and competing interests not checked: none are
-      listed in its Europe PMC record, and the journal page was blocked to us.
+      pressure in trials (abstract and 2021 corrigendum). The corrigendum changed several figures
+      and supplementary data but did not retract the paper's overall conclusion. Funding and
+      competing interests remain unchecked because the article is paywalled and neither appears in
+      its PubMed record.
   - type: meta_analysis
     citation: >-
       Wang Y, Gallegos JL, Haskell-Ramsay C, Lodge JK (2021). Effects of chronic consumption of
@@ -296,21 +301,10 @@ sources:
     accessed: 2026-12-23
     used_for: >-
       The number and kind of trials and the blood pressure results for berries, citrus and cherries
-      (abstract, and the funding and conflict of interest statements). The journal published a
-      correction in 2021, which we haven't read. No specific funding; the authors declare no
-      conflict of interest.
-  - type: meta_analysis
-    citation: >-
-      Ren Y, Sun S, Su Y, Ying C, Luo H (2023). Effect of fruit on glucose control in diabetes
-      mellitus: a meta-analysis of nineteen randomized controlled trials. Frontiers in
-      Endocrinology 14:1174545.
-    url: https://doi.org/10.3389/fendo.2023.1174545
-    accessed: 2026-12-23
-    used_for: >-
-      The number of trials and people, and the results for fasting blood sugar and HbA1c (abstract,
-      and the conflict of interest statement). We report its findings only, not its advice for
-      people with diabetes. No funding statement found in the version we read; the authors declare
-      no commercial or financial conflict of interest.
+      (abstract, and the funding and conflict of interest statements). The journal's 2021
+      correction was checked: it corrects one orange-juice trial's diastolic blood-pressure result,
+      but the updated citrus-juice meta-analysis still found no clear effect. No specific funding;
+      the authors declare no conflict of interest.
   - type: rct
     citation: >-
       Sullivan VK, Petersen KS, Kris-Etherton PM (2020). Dried fruit consumption and
@@ -324,6 +318,19 @@ sources:
       Dried Fruit Council and four California dried fruit boards, which contributed to the study
       design and donated the fruit, and by Penn State and a US National Institutes of Health grant.
       The authors declare no conflicts of interest.
+  - type: rct
+    citation: >-
+      Zingales S, Martinez J, Stepp AH, et al (2025). Daily intake of recommended servings of fruit
+      improves nutrient intake but shows no major effect on cardiovascular health or cognition in
+      low fruit consumers. Current Developments in Nutrition 9(10):107544.
+    url: https://doi.org/10.1016/j.cdnut.2025.107544
+    accessed: 2026-12-23
+    used_for: >-
+      The design and cardiovascular findings of the whole-fruit trial (full text). Thirty-eight
+      adults completed two 8-week periods: two cups a day of bananas, apples, oranges, grapes,
+      strawberries and watermelon, or less than half a cup of fruit. The higher-fruit period showed
+      no consistent cardiovascular benefit. Funded by the US Department of Agriculture; the authors
+      report no conflicts of interest.
   - type: rct
     citation: >-
       Preiss C, Tunio S, Hirimuthugoda LK, et al (2026). Effects of increasing total fruit intake
@@ -369,7 +376,19 @@ sources:
     used_for: >-
       The definition of free sugars, which includes sugars in unsweetened fruit juice, and the
       recommendation to keep them to no more than 5% of daily energy (GOV.UK summary page only; the
-      report itself was not read). Government committee; members' interests not checked.
+      report itself was not read).
+  - type: guideline
+    citation: >-
+      Scientific Advisory Committee on Nutrition (2016). SACN annual report 2015. Public Health
+      England.
+    url: https://www.gov.uk/government/publications/sacn-annual-report-2015
+    accessed: 2026-12-23
+    used_for: >-
+      The Carbohydrates Working Group's membership and declared interests. One of its seven members
+      was a Unilever R&D employee; the chair declared university funding and paid advisory work
+      involving food companies, and other members' registers also included public, charitable and
+      commercial interests. These were declared publicly; the annual report does not state how they
+      were managed for the Carbohydrates and Health report.
 further_viewing: []
 reviewer: PENDING
 review_date:
@@ -408,9 +427,9 @@ cohort studies can't fully separate fruit from those differences.
 Trials are few and short. The older ones tested fruit and vegetables together and found small
 falls in blood pressure. Newer trials of single fruits, some given as juices or powders, give mixed
 results on blood pressure, blood fats and blood sugar, and two of them were funded by the
-industry bodies for the fruits tested. No trial we found, including in a search of trials
-published since 2020, tested whether eating more fruit prevents heart attacks, strokes or
-deaths.
+industry bodies for the fruits tested. No trial we found, including in a targeted but not systematic
+search of trials published since 2020, tested whether eating more fruit prevents heart attacks,
+strokes or deaths.
 
 The study's fruit measure counts fresh, frozen, cooked, canned and dried fruit, but leaves out
 fruit juice. So it says nothing about juice. UK advice counts juice and smoothies as one portion at
