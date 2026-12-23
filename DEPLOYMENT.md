@@ -26,9 +26,9 @@ matters — i.e. anywhere that isn't your own laptop.
 | `INVITE_RATE_LIMIT_GLOBAL` / `INVITE_RATE_LIMIT_GLOBAL_WINDOW_SECONDS` | No | `200` / `3600` | Global circuit breaker on total invite-email volume. Same in-process, per-instance caveat as `DEMO_RATE_LIMIT_GLOBAL` above. |
 | `DEPLOYMENT_PERMITTED_SURFACES` | Yes, if the phytate extension's `--apply` write path is ever used | unset (fails closed — `--apply` refuses every surface) | Comma-separated list of `app.source_licence_policy` surfaces *this deployment* is actually provisioned to serve (e.g. `personal_free_ui,personal_free_internal_api`) — a second, deployment-level check `import_reviewed_phytate_mappings.py --apply` consults in addition to the source's own licence policy. Unset is a real, intentional default (not a gap to silently work around): it means no surface is declared, so a write is refused until an operator explicitly states what this deployment serves. |
 | `OPS_DIAGNOSTIC_TOKEN` | No | unset (endpoint always returns `401`) | Shared secret gating `GET /api/ready/licence-policy-coverage` (`app/routers/health.py`) — an operations-only diagnostic that reports whether every stored phytate-extension compound/source pair has a registered licence policy. Checked via `X-Ops-Diagnostic-Token` header, `hmac.compare_digest`. Set this only if you intend to actually poll that diagnostic; leaving it unset is safe, not broken. |
-| `EVIDENCE_NOTES_ENABLED` | No | unset (off: every `/api/evidence-notes` route answers `404`) | Set to `1` or `true` to serve published evidence notes (`app/routers/evidence.py`, `docs/plans/evidence-tiers-plan.md`). Keep it off in production until the owner has taken legal advice on the GB nutrition and health claims rules (plan section 6). Only notes with `status: published` are ever served, whatever this is set to. |
-| `EVIDENCE_CORRECTIONS_EMAIL` | Before evidence notes go live (plan section 4.3) | unset (no "Report a problem" link) | The address that receives "Report a problem with this note" emails. Each published note's page shows a `mailto:` link to it, with the note's slug and `EVIDENCE_NOTES_VERSION` in the subject; nothing is sent through the server or recorded. Must be a single plain address: anything else is logged and ignored, which hides the link. |
-| `EVIDENCE_CORRECTIONS_RESPONSE_DAYS` | No | unset (no reply time shown) | Whole working days, 1 to 60, that the owner commits to replying within. Shown under the link as "We aim to reply within N working days". Ignored without `EVIDENCE_CORRECTIONS_EMAIL`. |
+| `EVIDENCE_NOTES_ENABLED` | No | unset (off: every `/api/evidence-notes` route answers `404`) | Set to `1` or `true` to serve published evidence notes (`app/routers/evidence.py`, `docs/plans/evidence-tiers-plan.md`). Keep it off in production until the owner has taken legal advice on the GB nutrition and health claims rules (plan section 6). Only notes with `status: published` are ever served, whatever this is set to. `docker-compose.yml` passes it from the server `.env` as `${EVIDENCE_NOTES_ENABLED:-0}`, so unset or empty is off. See [Evidence notes in production](#evidence-notes-in-production). |
+| `EVIDENCE_CORRECTIONS_EMAIL` | Before evidence notes go live (plan section 4.3) | unset (no "Report a problem" link) | The address that receives "Report a problem with this note" emails. Each published note's page shows a `mailto:` link to it, with the note's slug and `EVIDENCE_NOTES_VERSION` in the subject; nothing is sent through the server or recorded. Must be a single plain address: anything else is logged and ignored, which hides the link. Passed from the server `.env` by `docker-compose.yml`; empty means unset. |
+| `EVIDENCE_CORRECTIONS_RESPONSE_DAYS` | No | unset (no reply time shown) | Whole working days, 1 to 60, that the owner commits to replying within. Shown under the link as "We aim to reply within N working days". Ignored without `EVIDENCE_CORRECTIONS_EMAIL`. Passed from the server `.env` by `docker-compose.yml`; empty means unset. |
 
 ## Minimal production checklist
 
@@ -308,6 +308,79 @@ ALTER TABLE recipe_ingredient_provenance ADD COLUMN IF NOT EXISTS match_preferre
 ALTER TABLE recipe_ingredient_provenance ADD COLUMN IF NOT EXISTS match_used_fallback BOOLEAN;
 ALTER TABLE recipe_ingredient_provenance ADD COLUMN IF NOT EXISTS match_validation_warning VARCHAR;
 ```
+
+## Evidence notes in production
+
+Evidence notes are **off in production**. The backend reads three settings,
+all passed into the container by `docker-compose.yml` from the server's
+`.env` (next to the compose file):
+
+| Variable | Compose default | Effect when unset or empty |
+|---|---|---|
+| `EVIDENCE_NOTES_ENABLED` | `0` | Every `/api/evidence-notes` route answers `404`; `/evidence` pages show nothing. |
+| `EVIDENCE_CORRECTIONS_EMAIL` | empty | No "Report a problem with this note" link. |
+| `EVIDENCE_CORRECTIONS_RESPONSE_DAYS` | empty | No reply time shown. |
+
+`backend/tests/test_compose_production_env.py` checks these defaults, that
+empty values start cleanly without warnings, and that values in the `.env`
+reach the app.
+
+### Launch gates (all must be met before switching it on)
+
+1. **Legal advice** on the questions in plan §10 Q3
+   (`docs/plans/evidence-tiers-plan.md`, items marked ⚖ in §6): whether notes
+   in an app with paid tiers are commercial communications or marketing;
+   the Northern Ireland position; defamation risk; and the medical-device
+   boundary if notes are ever personalised. Q3 is unanswered.
+2. **A working corrections inbox**: the mailbox exists, someone monitors
+   it, and a test email to it has been delivered. Proposed, not yet
+   configured: `EVIDENCE_CORRECTIONS_EMAIL=corrections@nutri-matic.uk`.
+   The proposed reply target is 14 calendar days, but the app shows
+   `EVIDENCE_CORRECTIONS_RESPONSE_DAYS` as *working* days ("We aim to reply
+   within N working days"), so the value to set (or the wording) is still
+   to be decided. The reply time is a target for a first reply, not a
+   promise that a correction is made within it; the handling steps are in
+   `backend/app/evidence_notes/notes/README.md`.
+3. **Explicit authorisation** from the owner for the activation itself.
+
+### Activation (only after the gates)
+
+The compose passthrough must already be deployed (it is on `main` once
+this section is). Then, on the server:
+
+```sh
+cd ~/nutri-matic
+cp .env .env.bak-$(date +%Y%m%d%H%M%S)      # keep the previous settings
+# Append (or edit) only these lines; leave every other line alone:
+#   EVIDENCE_NOTES_ENABLED=1
+#   EVIDENCE_CORRECTIONS_EMAIL=<the monitored address>
+#   EVIDENCE_CORRECTIONS_RESPONSE_DAYS=<working days, 1 to 60>
+docker compose up -d --no-deps backend   # recreates only the backend
+docker compose ps backend                # check it is "Up" (it has no healthcheck)
+```
+
+A value in `.env` survives restarts and later deploys, since every deploy
+recreates the backend from the same compose file and `.env`.
+
+Verify:
+
+- `https://api.nutri-matic.uk/api/ready` returns `200`.
+- `https://api.nutri-matic.uk/api/evidence-notes` lists every published note
+  with the current `evidence_notes_version`.
+- `https://api.nutri-matic.uk/api/evidence-notes/<slug>` returns `200` and
+  carries the corrections address and reply time.
+- `https://nutri-matic.uk/evidence` lists the notes, and a note page shows
+  its tier, sources, reviewer, review date and the "Report a problem" link.
+- `docker compose logs --since 10m backend` shows no new errors, and no
+  "is not a single email address" or "must be a whole number" warning.
+
+### Rollback
+
+Remove the `EVIDENCE_NOTES_ENABLED` line from `.env` (or set it to `0`), or
+restore the backup, then `docker compose up -d --no-deps backend`. Check that
+`https://api.nutri-matic.uk/api/evidence-notes` answers `404` again. No data
+is involved: notes are files in the image, and nothing is recorded per
+reader.
 
 ## What's deliberately not covered here
 
