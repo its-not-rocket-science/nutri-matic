@@ -110,7 +110,9 @@ evidence_breakdown:
       factors compared with restricting fruit. Two trials of specific fruits were funded by the
       industry bodies for those fruits. In an 8-week feeding trial in 82 adults with prediabetes
       (Preiss 2026), adding an avocado and a cup of mango a day improved a measure of blood vessel
-      function compared with a control diet; most other measures didn't differ. In a 4-week
+      function compared with a control diet; most other measures didn't differ. The global study's
+      fruit measure doesn't say whether it counts avocado, so this trial is context about specific
+      fruits and risk factors, not about that measure. In a 4-week
       crossover trial in 55 adults at raised risk (Sullivan 2020), a daily portion of mixed dried
       fruit didn't improve blood fats, blood vessel measures or inflammation compared with a
       carbohydrate-matched snack, and fasting blood sugar was slightly higher.
@@ -390,11 +392,20 @@ sources:
       commercial interests. These were declared publicly; the annual report does not state how they
       were managed for the Carbohydrates and Health report.
 further_viewing: []
-reviewer: PENDING
-review_date:
+reviewer: Paul Schleifer
+review_date: 2026-12-23
 next_review_date: 2027-12-01
 specialist_reviewer: null
-status: draft
+status: published
+changelog:
+  - date: 2026-12-23
+    change: >-
+      First published, after editorial review of the sources and wording. Since the first draft:
+      recorded the disagreement between the study's main table and its appendix on whether the type
+      2 diabetes estimate is flagged for publication bias; removed a review of trials in diabetes
+      that mixed fruit with medicinal preparations; added a whole-fruit trial (Zingales 2025);
+      checked the funding and interests of the trials and reviews used, except Toh 2020, which
+      remain unchecked; and described the search for newer trials as targeted, not systematic.
 ---
 
 A new global study of diet and disease ranks low fruit intake first among 15 diet factors for the
