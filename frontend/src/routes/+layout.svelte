@@ -34,6 +34,7 @@
 		| 'explore'
 		| 'progress'
 		| 'profile'
+		| 'evidence'
 		| 'methodology'
 		| 'about';
 
@@ -50,7 +51,8 @@
 	// Every route lives in exactly one of these eight groups (Today / Diary /
 	// Plan / Explore / Progress / Profile / Methodology / About) — the app
 	// shell's whole job is making that grouping legible, not just listing
-	// routes flat.
+	// routes flat. Evidence is a ninth, shown only while notes are served
+	// (see evidenceGroup below).
 	const loggedInGroups: NavGroup[] = [
 		{ label: 'Today', icon: 'today', links: [{ href: '/', label: 'Today' }] },
 		{ label: 'Diary', icon: 'diary', links: [{ href: '/diary', label: 'Diary' }] },
@@ -96,7 +98,25 @@
 		{ label: 'About', icon: 'about', links: [{ href: '/about', label: 'About' }] }
 	];
 
-	const navGroups = $derived(auth.isLoggedIn ? loggedInGroups : loggedOutGroups);
+	// Evidence notes sit behind the backend's EVIDENCE_NOTES_ENABLED flag
+	// (off in production until the launch gates in DEPLOYMENT.md are met).
+	// The link appears only once the API has actually returned published
+	// notes, so the menu never points at an empty "not available" page and
+	// follows the backend flag without a second frontend setting.
+	const evidenceGroup: NavGroup = {
+		label: 'Evidence',
+		icon: 'evidence',
+		links: [{ href: '/evidence', label: 'Evidence' }]
+	};
+	let evidenceNotesServed = $state(false);
+
+	function withEvidence(groups: NavGroup[]): NavGroup[] {
+		if (!evidenceNotesServed) return groups;
+		const at = groups.findIndex((g) => g.label === 'Methodology');
+		return [...groups.slice(0, at), evidenceGroup, ...groups.slice(at)];
+	}
+
+	const navGroups = $derived(withEvidence(auth.isLoggedIn ? loggedInGroups : loggedOutGroups));
 
 	function isActive(href: string) {
 		return page.url.pathname === href || (href !== '/' && page.url.pathname.startsWith(href + '/'));
@@ -119,6 +139,15 @@
 				if (isAuthFailure(e)) auth.logout();
 			}
 		}
+	});
+
+	onMount(() => {
+		api
+			.listEvidenceNotes()
+			.then((notes) => (evidenceNotesServed = notes.length > 0))
+			.catch(() => {
+				// 404 while the flag is off, or the API unreachable: no link.
+			});
 	});
 
 	async function handleSwitchProfile(e: Event) {
@@ -342,6 +371,22 @@
 	{:else if icon === 'profile'}
 		<circle cx="12" cy="8" r="3.75" fill="none" stroke="currentColor" stroke-width="1.75" />
 		<path d="M5.5,20 a6.5,5.5 0 0 1 13,0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
+	{:else if icon === 'evidence'}
+		<path
+			d="M6 3 H14 L18 7 V21 H6 Z"
+			fill="none"
+			stroke="currentColor"
+			stroke-width="1.75"
+			stroke-linejoin="round"
+		/>
+		<polyline
+			points="9,14 11,16 15,11.5"
+			fill="none"
+			stroke="currentColor"
+			stroke-width="1.75"
+			stroke-linejoin="round"
+			stroke-linecap="round"
+		/>
 	{:else if icon === 'methodology'}
 		<polyline
 			points="9,3 9,9 4,19 20,19 15,9 15,3"

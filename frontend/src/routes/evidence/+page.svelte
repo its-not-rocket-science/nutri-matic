@@ -8,7 +8,8 @@
 	/** Evidence notes index (evidence-tiers plan, PR 2). Public, and behind
 	 * the backend's EVIDENCE_NOTES_ENABLED flag: while it is off the API
 	 * answers 404 and this page says notes aren't available. Not in the
-	 * sitemap or navigation until the owner switches it on. */
+	 * sitemap; the site menu links here only once the API serves notes
+	 * (+layout.svelte). */
 	let notes: EvidenceNoteSummary[] = $state([]);
 	let unavailable = $state(false);
 	let error: string | null = $state(null);
