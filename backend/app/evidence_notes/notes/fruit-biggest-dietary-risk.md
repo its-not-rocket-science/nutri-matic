@@ -35,10 +35,12 @@ evidence_breakdown:
       (38.3 million, range 6.8 to 91.7 million) and low whole grains. The study rated the strength of
       evidence for each of its 44 diet and disease pairs from one to five stars: 11 got one star, 27
       two and six three, and none four or five. For fruit, lung cancer and ischaemic stroke got
-      three stars, and heart disease, type 2 diabetes and two kinds of bleeding stroke two. Three of
-      the six fruit and disease pairs were flagged for possible publication bias: ischaemic stroke
-      and both kinds of bleeding stroke, which use the same model and input studies. All the risk
-      estimates come from cohort studies.
+      three stars, and heart disease, type 2 diabetes and two kinds of bleeding stroke two. Three or
+      four of the six fruit and disease pairs were flagged for possible publication bias, depending
+      on which of the study's tables you read. Both tables flag ischaemic stroke and both kinds of
+      bleeding stroke, which use the same model and input studies. The main paper's table also flags
+      type 2 diabetes; the appendix's publication-bias table does not. All the risk estimates come
+      from cohort studies.
   - design: meta_analysis
     certainty: not_graded
     finding: >-
@@ -134,6 +136,10 @@ not_known:
     to the Burden of Proof tool, whose citation downloads list the underlying cohort papers. Aune,
     Halvorsen and Vieira are useful independent summaries, but they are not confirmed as the GBD
     model's input reviews.
+  - >-
+    Whether the study's link between fruit and type 2 diabetes was flagged for possible publication
+    bias. The main paper's table says yes and the appendix's table says no, and the study doesn't
+    explain the difference.
 populations: []
 sensitive_topics: []
 cost_of_being_wrong:
@@ -161,7 +167,9 @@ sources:
       Proof study-citation downloads for all six fruit and disease pairs). The appendix says input
       data were individual study estimates identified through systematic reviews; the downloads
       list cohort papers rather than naming Aune, Halvorsen or Vieira as input reviews. A modelling
-      study whose risk estimates come from meta-regression of cohort studies. Published under CC BY
+      study whose risk estimates come from meta-regression of cohort studies. Its two tables
+      disagree on one publication bias flag: the main paper's table 2 flags type 2 diabetes, and
+      appendix 1's table 18 doesn't (main paper rechecked on 2026-12-23). Published under CC BY
       4.0. Funded by
       the Gates Foundation, which had no role in the study. Most declared interests we read were
       with drug companies or public research funders, outside the submitted work. One author
@@ -299,11 +307,12 @@ study says its reference amounts are for modelling and aren't recommendations.
 
 The study also grades its own evidence. Of its 44 links between a diet factor and a disease, 38
 were rated weak (one or two stars out of five) and none strong. For fruit, the links with lung
-cancer and ischaemic stroke were rated moderate and the rest weak, and three of the six were flagged
-for possible publication bias. The authors say the ratings should guide how confident to be in
-each link, not set a precise ranking of causes. Its uncertainty ranges for fruit and for sodium
-overlap widely, and it says its sodium estimate may be too low. An earlier version of the same
-study, from 2017, put sodium and whole grains ahead of fruit.
+cancer and ischaemic stroke were rated moderate and the rest weak. Three of the six were flagged
+for possible publication bias in both of the study's tables, and a fourth, type 2 diabetes, is
+flagged in the main paper's table but not in its appendix. The authors say the ratings should
+guide how confident to be in each link, not set a precise ranking of causes. Its
+uncertainty ranges for fruit and for sodium overlap widely, and it says its sodium estimate may be
+too low. An earlier version of the same study, from 2017, put sodium and whole grains ahead of fruit.
 
 Behind the fruit estimates are cohort studies, which follow people over time. These consistently
 link eating more fruit with lower risk of heart disease and stroke, and with lower risk of lung
