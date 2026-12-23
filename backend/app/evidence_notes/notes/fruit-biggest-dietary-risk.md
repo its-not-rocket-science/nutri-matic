@@ -425,7 +425,7 @@ is weak. People who eat more fruit tend to differ in other ways too, such as smo
 cohort studies can't fully separate fruit from those differences.
 
 Trials are few and short. The older ones tested fruit and vegetables together and found small
-falls in blood pressure. Newer trials of single fruits, some given as juices or powders, give mixed
+falls in blood pressure. Newer trials of fruit alone, some given as juices or powders, give mixed
 results on blood pressure, blood fats and blood sugar, and two of them were funded by the
 industry bodies for the fruits tested. No trial we found, including in a targeted but not systematic
 search of trials published since 2020, tested whether eating more fruit prevents heart attacks,
