@@ -327,21 +327,31 @@ reach the app.
 
 ### Launch gates (all must be met before switching it on)
 
+Decided by the owner on 2026-12-23: all four gates are mandatory, and
+evidence notes stay off in production until the owner explicitly
+authorises activation.
+
 1. **Legal advice** on the questions in plan §10 Q3
    (`docs/plans/evidence-tiers-plan.md`, items marked ⚖ in §6): whether notes
    in an app with paid tiers are commercial communications or marketing;
    the Northern Ireland position; defamation risk; and the medical-device
    boundary if notes are ever personalised. Q3 is unanswered.
 2. **A working corrections inbox**: the mailbox exists, someone monitors
-   it, and a test email to it has been delivered. Proposed, not yet
-   configured: `EVIDENCE_CORRECTIONS_EMAIL=corrections@nutri-matic.uk`.
-   The proposed reply target is 14 calendar days, but the app shows
-   `EVIDENCE_CORRECTIONS_RESPONSE_DAYS` as *working* days ("We aim to reply
-   within N working days"), so the value to set (or the wording) is still
-   to be decided. The reply time is a target for a first reply, not a
-   promise that a correction is made within it; the handling steps are in
+   it, and a test email to it has been delivered. None of this is done
+   yet. Decided settings, not yet configured on the server:
+   `EVIDENCE_CORRECTIONS_EMAIL=corrections@nutri-matic.uk` and
+   `EVIDENCE_CORRECTIONS_RESPONSE_DAYS=10`. The app shows this as "We aim
+   to reply within 10 working days", roughly 14 calendar days excluding
+   public holidays, so its wording needs no change. The reply time is a
+   target for a first reply, not a promise that a correction is made
+   within it; the handling steps are in
    `backend/app/evidence_notes/notes/README.md`.
-3. **Explicit authorisation** from the owner for the activation itself.
+3. **A public corrections policy** that readers can find from the
+   evidence pages. It should say how reports are checked against the
+   note's sources, that changes are made openly with a dated changelog
+   entry, and that the reply time is a target for a first reply, not for
+   a fix. Not written yet; it needs a frontend change.
+4. **Explicit authorisation** from the owner for the activation itself.
 
 ### Activation (only after the gates)
 
@@ -353,8 +363,8 @@ cd ~/nutri-matic
 cp .env .env.bak-$(date +%Y%m%d%H%M%S)      # keep the previous settings
 # Append (or edit) only these lines; leave every other line alone:
 #   EVIDENCE_NOTES_ENABLED=1
-#   EVIDENCE_CORRECTIONS_EMAIL=<the monitored address>
-#   EVIDENCE_CORRECTIONS_RESPONSE_DAYS=<working days, 1 to 60>
+#   EVIDENCE_CORRECTIONS_EMAIL=corrections@nutri-matic.uk
+#   EVIDENCE_CORRECTIONS_RESPONSE_DAYS=10
 docker compose up -d --no-deps backend   # recreates only the backend
 docker compose ps backend                # check it is "Up" (it has no healthcheck)
 ```
