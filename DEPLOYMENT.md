@@ -350,7 +350,10 @@ authorises activation.
    evidence pages. It should say how reports are checked against the
    note's sources, that changes are made openly with a dated changelog
    entry, and that the reply time is a target for a first reply, not for
-   a fix. Not written yet; it needs a frontend change.
+   a fix. Page: `/evidence/policy`
+   (`frontend/src/routes/evidence/policy/+page.svelte`), linked from the
+   evidence index and every note. Keep it in step with how reports are
+   actually handled.
 4. **Explicit authorisation** from the owner for the activation itself.
 
 ### Activation (only after the gates)

@@ -185,6 +185,11 @@ def test_the_slug_must_match_the_file_name():
                for p in _problems(_with(slug="Salt_BP"), filename="Salt_BP.md"))
 
 
+def test_a_slug_may_not_take_a_fixed_evidence_page_address():
+    assert any("is reserved for a fixed page" in p
+               for p in _problems(_with(slug="policy"), filename="policy.md"))
+
+
 def test_every_problem_in_a_note_is_reported_at_once():
     problems = _problems(_with(tier="probable", not_known=[], sources=[]))
     assert len(problems) >= 3

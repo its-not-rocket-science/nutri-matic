@@ -157,6 +157,7 @@
 				</span>
 			</p>
 		{/if}
+		<p class="muted"><a href="/evidence/policy">How we write and correct evidence notes</a></p>
 		<p class="disclaimer">{NOT_MEDICAL_ADVICE}</p>
 	</footer>
 </article>
