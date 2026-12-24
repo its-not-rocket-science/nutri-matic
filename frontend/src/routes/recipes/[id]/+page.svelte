@@ -543,7 +543,7 @@
 		<p class="muted">
 			{recipe.servings} servings
 			{#if !recipe.is_owner}
-				· by {recipe.owner_email}{recipe.is_public ? ' · stock recipe' : ''}
+				· {recipe.is_public ? 'stock recipe' : 'shared with you'}
 			{:else if recipe.is_public}
 				· stock recipe
 			{/if}
@@ -914,7 +914,7 @@
 				{#each comments as comment (comment.id)}
 					<li>
 						<div class="comment-meta">
-							<strong>{comment.user_email}</strong>
+							<strong>{comment.is_own ? 'You' : 'Another member'}</strong>
 							<span class="muted">{new Date(comment.created_at).toLocaleString()}</span>
 							{#if comment.is_own || recipe.is_owner}
 								<button type="button" class="btn btn-danger" onclick={() => handleDeleteComment(comment.id)}>

@@ -39,7 +39,6 @@ def _collection_out(collection: Collection, current_user: User, db: Session) -> 
         id=collection.id,
         name=collection.name,
         recipe_count=_recipe_count(collection.id, db),
-        owner_email=owner.email,
         is_owner=collection.user_id == current_user.id,
         is_public=collection.is_public,
         is_stock=owner.is_system,
@@ -87,7 +86,6 @@ def get_collection(
     return schemas.CollectionDetailOut(
         id=collection.id,
         name=collection.name,
-        owner_email=owner.email,
         is_owner=collection.user_id == current_user.id,
         is_public=collection.is_public,
         is_stock=owner.is_system,

@@ -616,7 +616,10 @@ class RecipeOut(BaseModel):
     name: str
     servings: float
     ingredients: list[RecipeIngredientOut]
-    owner_email: str
+    # No owner identity: another user's email address must never appear in a
+    # recipe, collection or comment response (security fix, Dec 2026). The
+    # app has no public display names, so is_owner / is_stock / shared-with-me
+    # are the only authorship signals clients get.
     is_owner: bool
     is_public: bool
     average_rating: float | None
@@ -721,8 +724,9 @@ class RecipeCommentCreate(BaseModel):
 
 
 class RecipeCommentOut(BaseModel):
+    # No author identity (see RecipeOut): is_own tells the caller which
+    # comments are theirs; everyone else's are anonymous.
     id: int
-    user_email: str
     body: str
     created_at: datetime
     is_own: bool
@@ -740,7 +744,6 @@ class CollectionOut(BaseModel):
     id: int
     name: str
     recipe_count: int
-    owner_email: str
     is_owner: bool
     is_public: bool
     is_stock: bool = False
@@ -749,7 +752,6 @@ class CollectionOut(BaseModel):
 class CollectionDetailOut(BaseModel):
     id: int
     name: str
-    owner_email: str
     is_owner: bool
     is_public: bool
     is_stock: bool = False

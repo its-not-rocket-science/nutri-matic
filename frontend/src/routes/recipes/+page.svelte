@@ -329,7 +329,7 @@
 				<li>
 					<a href="/recipes/{recipe.id}">{recipe.name}</a>
 					<span class="muted">
-						by {recipe.owner_email} · {recipe.servings} servings
+						{recipe.servings} servings
 						{#if recipe.rating_count > 0}
 							· ★ {recipe.average_rating?.toFixed(1)} ({recipe.rating_count})
 						{/if}

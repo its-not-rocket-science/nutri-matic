@@ -56,11 +56,11 @@ def create_recipe(client, token, name="my recipe"):
     return res.json()
 
 
-def test_owner_sees_is_owner_true_and_own_email(client):
+def test_owner_sees_is_owner_true(client):
     token = register_and_token(client, "owner@example.com")
     recipe = create_recipe(client, token)
     assert recipe["is_owner"] is True
-    assert recipe["owner_email"] == "owner@example.com"
+    assert "owner_email" not in recipe
 
 
 def test_non_shared_user_cannot_view_recipe(client):
@@ -85,7 +85,7 @@ def test_share_grants_view_access(client):
     view_res = client.get(f"/api/recipes/{recipe['id']}", headers=auth_headers(other_token))
     assert view_res.status_code == 200
     assert view_res.json()["is_owner"] is False
-    assert view_res.json()["owner_email"] == "owner@example.com"
+    assert "owner_email" not in view_res.json()
 
     shared_list = client.get("/api/recipes/shared-with-me", headers=auth_headers(other_token))
     assert [r["id"] for r in shared_list.json()] == [recipe["id"]]
@@ -168,7 +168,7 @@ def test_shared_user_can_copy_recipe_into_own_list(client):
     assert copy_res.status_code == 201
     copy = copy_res.json()
     assert copy["is_owner"] is True
-    assert copy["owner_email"] == "other@example.com"
+    assert "owner_email" not in copy
     assert copy["name"] == "original (copy)"
     # same ingredients, but the copy's rows are new (different ids)
     strip_id = lambda ingredients: [{k: v for k, v in i.items() if k != "id"} for i in ingredients]

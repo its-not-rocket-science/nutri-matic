@@ -130,7 +130,7 @@ def test_comment_create_and_list(client):
     c1 = client.post(f"/api/recipes/{recipe['id']}/comments", json={"body": "looks great"}, headers=auth_headers(owner_token))
     assert c1.status_code == 201
     assert c1.json()["is_own"] is True
-    assert c1.json()["user_email"] == "owner@example.com"
+    assert "user_email" not in c1.json()
 
     client.post(f"/api/recipes/{recipe['id']}/comments", json={"body": "made it, loved it"}, headers=auth_headers(other_token))
 
