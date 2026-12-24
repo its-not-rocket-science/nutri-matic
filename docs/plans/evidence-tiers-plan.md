@@ -574,6 +574,10 @@ mostly sold as supplements).
    - the Northern Ireland position;
    - defamation risk;
    - the medical-device boundary if notes are ever personalised?
+   **Not answered.** On 2026-12-23 the owner confirmed legal clearance
+   on these questions as a mandatory gate before evidence notes are
+   switched on in production (`DEPLOYMENT.md`, "Evidence notes in
+   production").
 4. **Free or paid.** Should evidence notes be free for everyone?
    Recommended: yes. Paywalling health information invites the
    "commercial communication" reading and conflicts with the mission.
@@ -585,8 +589,13 @@ mostly sold as supplements).
    **Answered 2026-12-05 (in part):** the inbox is built (#171). The
    address and reply time are deployment settings
    (`EVIDENCE_CORRECTIONS_EMAIL`, `EVIDENCE_CORRECTIONS_RESPONSE_DAYS`;
-   see `DEPLOYMENT.md`), not kept in the repo. Neither has been chosen
-   yet. Until the address is set, no note shows the link.
+   see `DEPLOYMENT.md`), set on the server rather than in code. Until the
+   address is set, no note shows the link.
+   **Decided 2026-12-23:** the address will be corrections@nutri-matic.uk,
+   with a reply target of 10 working days (about 14 calendar days), shown
+   with the app's existing wording. A public corrections policy is
+   required before launch. The mailbox, its monitoring and a delivery
+   test are still to do, so neither setting is on the server yet.
 7. **Further viewing.** Do you want creator links at all in the first
    release? Recommended: no, until at least one is fully vetted.
 8. **Measurement.** Is even the aggregate counter wanted, or is "collect
