@@ -361,7 +361,6 @@ export interface Recipe {
 	name: string;
 	servings: number;
 	ingredients: RecipeIngredient[];
-	owner_email: string;
 	is_owner: boolean;
 	is_public: boolean;
 	average_rating: number | null;
@@ -385,7 +384,7 @@ export interface Recipe {
 // Public-launch hardening prompt 7: what the stock-recipe catalogue
 // listing actually renders per row — deliberately narrower than Recipe,
 // matching backend/app/schemas.py's RecipeSummaryOut. No ingredients/
-// tags/owner_email: the catalogue page never shows them, and loading
+// tags/owner details: the catalogue page never shows them, and loading
 // them per recipe was the entire cost problem this pagination fixes.
 export interface RecipeSummary {
 	id: number;
@@ -447,7 +446,6 @@ export interface RecipeRatingSummary {
 
 export interface RecipeComment {
 	id: number;
-	user_email: string;
 	body: string;
 	created_at: string;
 	is_own: boolean;
@@ -457,7 +455,6 @@ export interface Collection {
 	id: number;
 	name: string;
 	recipe_count: number;
-	owner_email: string;
 	is_owner: boolean;
 	is_public: boolean;
 	is_stock: boolean;
@@ -466,7 +463,6 @@ export interface Collection {
 export interface CollectionDetail {
 	id: number;
 	name: string;
-	owner_email: string;
 	is_owner: boolean;
 	is_public: boolean;
 	is_stock: boolean;

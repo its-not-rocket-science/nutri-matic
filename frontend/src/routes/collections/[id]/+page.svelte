@@ -87,7 +87,6 @@
 {:else if collection}
 	<h1>{collection.name}</h1>
 	<p class="muted">
-		{#if !collection.is_owner}by {collection.owner_email}{collection.is_public ? ' · ' : ''}{/if}
 		{#if collection.is_public}stock collection{/if}
 	</p>
 
@@ -99,7 +98,7 @@
 				<li>
 					<a href="/recipes/{recipe.id}">{recipe.name}</a>
 					<span class="muted">
-						{#if !recipe.is_owner}by {recipe.owner_email} · {/if}{recipe.servings} servings
+						{#if !recipe.is_owner}{recipe.is_public ? 'stock recipe' : 'shared with you'} · {/if}{recipe.servings} servings
 					</span>
 					{#if collection.is_owner}
 						<button type="button" class="btn btn-danger" onclick={() => handleRemove(recipe.id)}>

@@ -87,7 +87,6 @@ def _recipe_out(recipe: Recipe, db: Session, current_user: User) -> schemas.Reci
             )
             for i in ingredients
         ],
-        owner_email=owner.email,
         is_owner=recipe.user_id == current_user.id,
         is_public=recipe.is_public,
         average_rating=(sum(ratings) / len(ratings)) if ratings else None,
@@ -919,11 +918,9 @@ def list_comments(recipe_id: int, current_user: User = Depends(get_current_user)
     comments = (
         db.query(RecipeComment).filter(RecipeComment.recipe_id == recipe_id).order_by(RecipeComment.created_at).all()
     )
-    users_by_id = {u.id: u for u in db.query(User).filter(User.id.in_([c.user_id for c in comments])).all()}
     return [
         schemas.RecipeCommentOut(
             id=c.id,
-            user_email=users_by_id[c.user_id].email,
             body=c.body,
             created_at=c.created_at,
             is_own=c.user_id == current_user.id,
@@ -947,7 +944,7 @@ def create_comment(
     db.commit()
     db.refresh(comment)
     return schemas.RecipeCommentOut(
-        id=comment.id, user_email=current_user.email, body=comment.body, created_at=comment.created_at, is_own=True
+        id=comment.id, body=comment.body, created_at=comment.created_at, is_own=True
     )
 
 
