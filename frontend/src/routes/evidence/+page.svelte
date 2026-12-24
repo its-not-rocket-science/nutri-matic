@@ -58,6 +58,7 @@
 			</li>
 		{/each}
 	</ul>
+	<p><a href="/evidence/policy">How we write and correct these notes</a></p>
 {/if}
 
 <p class="muted">{ABSENCE_RULE}</p>

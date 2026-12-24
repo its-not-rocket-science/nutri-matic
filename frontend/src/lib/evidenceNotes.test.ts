@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { bodyBlocks, formatNoteDate, reportProblemHref, reviewStatusLabel, TIER_LABELS } from './evidenceNotes';
+import {
+	bodyBlocks,
+	correctionsMailto,
+	formatNoteDate,
+	replyTargetText,
+	reportProblemHref,
+	reviewStatusLabel,
+	TIER_LABELS
+} from './evidenceNotes';
 
 describe('bodyBlocks', () => {
 	it('joins wrapped lines into paragraphs split by blank lines', () => {
@@ -88,5 +96,32 @@ describe('reportProblemHref', () => {
 		const body = new URL(href).searchParams.get('body')!;
 		expect(body).toContain('Note: "Salt & you"');
 		expect(body).toContain('What is wrong or unclear?');
+	});
+});
+
+describe('replyTargetText', () => {
+	it('words the configured reply time in working days', () => {
+		expect(replyTargetText(10)).toBe('We aim to reply within 10 working days.');
+		expect(replyTargetText(1)).toBe('We aim to reply within 1 working day.');
+	});
+
+	it('says nothing when no reply time is set', () => {
+		expect(replyTargetText(null)).toBeNull();
+		expect(replyTargetText(0)).toBeNull();
+	});
+});
+
+describe('correctionsMailto', () => {
+	it('links to the configured address', () => {
+		expect(correctionsMailto('corrections@example.org')).toBe('mailto:corrections@example.org');
+	});
+
+	it('gives no link without an address', () => {
+		expect(correctionsMailto(null)).toBeNull();
+		expect(correctionsMailto('')).toBeNull();
+	});
+
+	it('escapes % so an email app cannot decode it into another mailbox', () => {
+		expect(correctionsMailto('a%40b@example.org')).toBe('mailto:a%2540b@example.org');
 	});
 });

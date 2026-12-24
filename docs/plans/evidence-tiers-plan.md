@@ -600,6 +600,32 @@ mostly sold as supplements).
    release? Recommended: no, until at least one is fully vetted.
 8. **Measurement.** Is even the aggregate counter wanted, or is "collect
    nothing" acceptable for the first releases?
+9. **Privacy notice and retention of corrections email.** Raised
+   2026-12-24, for the legal and privacy review (Q3). Reports arrive as
+   email to the corrections inbox, so the inbox holds reporters' names
+   and addresses and whatever they write.
+   - **No privacy notice exists.** The repository has no privacy policy
+     or notice for any part of the app (searched 2026-12-24). One is
+     needed before launch to cover corrections email: what is collected
+     (sender's address and name, message content), why (to check and
+     answer reports), the lawful basis, who can read it, retention, and
+     how to ask for access or deletion. A notice for the rest of the app
+     is a wider question than evidence notes.
+   - **Proposed retention policy, not adopted.** Not published anywhere
+     in the app until the owner adopts it after that review:
+     - corrections correspondence kept for 12 months after the report is
+       closed, unless longer retention is justified by legal or
+       record-keeping requirements;
+     - anonymised records of scientific corrections (the changelog) kept
+       indefinitely;
+     - reporters' identifying information never included in public
+       changelogs (already the rule in
+       `backend/app/evidence_notes/notes/README.md`).
+   - The public policy page (`/evidence/policy`) says reporters are never
+     named and says nothing about retention until a policy is adopted.
+10. **Search indexing.** The evidence pages, including `/evidence/policy`,
+    are marked `noindex`. Whether to let search engines index them after
+    launch is a separate editorial decision, not part of launch.
 
 ---
 

@@ -191,6 +191,16 @@ class EvidenceNoteOut(EvidenceNoteSummaryOut):
     corrections_response_days: int | None
 
 
+class EvidencePolicyOut(BaseModel):
+    """What the public corrections policy page (/evidence/policy) needs from
+    the deployment: the same corrections address and reply time every note
+    carries, from the same settings, so the page never states its own."""
+
+    evidence_notes_version: str = EVIDENCE_NOTES_VERSION
+    corrections_email: str | None
+    corrections_response_days: int | None
+
+
 class WithdrawnEvidenceNoteOut(BaseModel):
     """What a withdrawn note's URL serves (plan 4.3): enough to say what it
     was and why it went, and nothing of the withdrawn content itself (no
@@ -260,6 +270,17 @@ def evidence_notes_for_food(food_id: int, db: Session = Depends(get_db)):
     keys = _canonical_keys_for_food(db, food_id)
     related = [n for n in notes.values() if keys & set(n.related_canonical_foods) and not _stale(n)]
     return [_summary(n) for n in sorted(related, key=lambda n: (_TIER_ORDER[n.tier], n.title.lower()))]
+
+
+@router.get("/policy", response_model=EvidencePolicyOut)
+def get_evidence_policy():
+    """The corrections details for the policy page. 404 while notes are
+    off, like every other route here, so the page shows nothing until the
+    feature is on. Declared before /{slug}; the schema reserves "policy"
+    as a slug."""
+    _require_enabled()
+    corrections_email, corrections_days = corrections_contact()
+    return EvidencePolicyOut(corrections_email=corrections_email, corrections_response_days=corrections_days)
 
 
 @router.get("/{slug}", response_model=EvidenceNoteOut | WithdrawnEvidenceNoteOut)

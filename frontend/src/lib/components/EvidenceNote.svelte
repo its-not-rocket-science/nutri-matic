@@ -6,6 +6,7 @@
 		formatNoteDate as formatDate,
 		NOT_MEDICAL_ADVICE,
 		NOT_SPECIALIST_REVIEWED,
+		replyTargetText,
 		reportProblemHref
 	} from '#lib/evidenceNotes.ts';
 	import type { EvidenceNote } from '#lib/types.ts';
@@ -150,13 +151,11 @@
 				<a href={reportHref}>Report a problem with this note</a>
 				<span class="muted">
 					This opens your email app. Tell us what's wrong and, if you can, a source that shows it.
-					{#if note.corrections_response_days}
-						We aim to reply within {note.corrections_response_days}
-						working {note.corrections_response_days === 1 ? 'day' : 'days'}.
-					{/if}
+					{replyTargetText(note.corrections_response_days) ?? ''}
 				</span>
 			</p>
 		{/if}
+		<p class="muted"><a href="/evidence/policy">How we write and correct evidence notes</a></p>
 		<p class="disclaimer">{NOT_MEDICAL_ADVICE}</p>
 	</footer>
 </article>

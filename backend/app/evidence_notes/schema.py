@@ -134,6 +134,9 @@ FIELDS = frozenset({
     "withdrawn_reason", "withdrawn_on", "under_review", "changelog",
 })
 _SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+# Fixed pages under /evidence/ in the frontend: a note with one of these
+# slugs would be hidden behind the page (frontend/src/routes/evidence/).
+RESERVED_SLUGS = frozenset({"policy"})
 _ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _FRONT_MATTER = re.compile(r"\A---\r?\n(.*?)\r?\n---\r?\n?(.*)\Z", re.DOTALL)
 
@@ -400,6 +403,8 @@ def parse_note(
         c.problem(f"slug {slug!r} must equal the file name {stem!r}")
     if slug and not _SLUG.match(slug):
         c.problem(f"slug {slug!r} must be lowercase words joined by hyphens")
+    if slug in RESERVED_SLUGS:
+        c.problem(f"slug {slug!r} is reserved for a fixed page at /evidence/{slug}")
 
     status = c.choice(data.get("status"), "status", STATUSES)
     published = status == "published"
