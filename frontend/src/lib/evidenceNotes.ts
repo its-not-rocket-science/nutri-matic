@@ -82,6 +82,21 @@ export function bodyBlocks(body: string): BodyBlock[] {
 	return blocks;
 }
 
+/** "We aim to reply within N working days." for the configured reply time,
+ * or null when none is set. One wording for every note and the policy
+ * page, so they can't disagree. */
+export function replyTargetText(days: number | null): string | null {
+	if (!days) return null;
+	return `We aim to reply within ${days} working ${days === 1 ? 'day' : 'days'}.`;
+}
+
+/** A plain mailto: link to the corrections address, or null when none is
+ * set. % is escaped for the same reason as in reportProblemHref. */
+export function correctionsMailto(email: string | null): string | null {
+	if (!email) return null;
+	return `mailto:${email.replaceAll('%', '%25')}`;
+}
+
 /** A mailto: link for "Report a problem with this note" (plan 4.3), or null
  * when no corrections address is set. The subject names the note and the
  * evidence notes version, so a report says which wording it is about.

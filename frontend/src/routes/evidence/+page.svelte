@@ -36,7 +36,6 @@
 <p class="intro">
 	Short, sourced notes on common nutrition claims: what the research shows, how strong it is, and what
 	isn't known yet. Each note cites guidelines and studies, not influencers.
-	<a href="/evidence/policy">How we write and correct these notes</a>.
 </p>
 
 {#if loading}
@@ -59,6 +58,7 @@
 			</li>
 		{/each}
 	</ul>
+	<p><a href="/evidence/policy">How we write and correct these notes</a></p>
 {/if}
 
 <p class="muted">{ABSENCE_RULE}</p>

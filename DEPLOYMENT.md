@@ -352,8 +352,12 @@ authorises activation.
    entry, and that the reply time is a target for a first reply, not for
    a fix. Page: `/evidence/policy`
    (`frontend/src/routes/evidence/policy/+page.svelte`), linked from the
-   evidence index and every note. Keep it in step with how reports are
-   actually handled.
+   evidence index and every note. It shows nothing until
+   `GET /api/evidence-notes/policy` answers (404 while notes are off), and
+   takes the corrections address and reply time from that response, the
+   same settings each note uses. Keep it in step with how reports are
+   actually handled. Privacy and retention for corrections email are open
+   (plan §10 Q9): no privacy notice exists yet.
 4. **Explicit authorisation** from the owner for the activation itself.
 
 ### Activation (only after the gates)

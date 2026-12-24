@@ -63,11 +63,13 @@ def test_everything_is_404_unless_the_flag_is_on(notes_dir, monkeypatch, value):
     monkeypatch.setenv(evidence.ENABLED_ENV_VAR, value)
     assert client.get("/api/evidence-notes").status_code == 404
     assert client.get("/api/evidence-notes/salt").status_code == 404
+    assert client.get("/api/evidence-notes/policy").status_code == 404
 
 
 def test_the_flag_is_off_when_unset(notes_dir, monkeypatch):
     monkeypatch.delenv(evidence.ENABLED_ENV_VAR, raising=False)
     assert client.get("/api/evidence-notes").status_code == 404
+    assert client.get("/api/evidence-notes/policy").status_code == 404
 
 
 def test_only_published_notes_are_listed(notes_dir, enabled):
@@ -374,3 +376,27 @@ def test_food_responses_themselves_carry_no_notes(catalogue, linked_notes, enabl
     from app import schemas
 
     assert not [f for f in schemas.FoodOut.model_fields if "evidence" in f or "claim" in f]
+
+
+# --- policy page details (/evidence/policy) -----------------------------------
+
+def test_the_policy_details_come_from_the_same_settings_as_the_notes(notes_dir, enabled, no_inbox, monkeypatch):
+    monkeypatch.setenv(evidence.CORRECTIONS_EMAIL_ENV_VAR, "corrections@example.org")
+    monkeypatch.setenv(evidence.CORRECTIONS_DAYS_ENV_VAR, "10")
+    policy = client.get("/api/evidence-notes/policy").json()
+    note = client.get("/api/evidence-notes/salt").json()
+    assert policy == {"evidence_notes_version": evidence.EVIDENCE_NOTES_VERSION,
+                      "corrections_email": "corrections@example.org", "corrections_response_days": 10}
+    assert (note["corrections_email"], note["corrections_response_days"]) == ("corrections@example.org", 10)
+
+
+def test_the_policy_details_are_empty_without_an_inbox(notes_dir, enabled, no_inbox):
+    body = client.get("/api/evidence-notes/policy").json()
+    assert body["corrections_email"] is None and body["corrections_response_days"] is None
+
+
+def test_the_policy_details_hide_an_invalid_address_and_its_reply_time(notes_dir, enabled, no_inbox, monkeypatch):
+    monkeypatch.setenv(evidence.CORRECTIONS_EMAIL_ENV_VAR, "not an address")
+    monkeypatch.setenv(evidence.CORRECTIONS_DAYS_ENV_VAR, "10")
+    body = client.get("/api/evidence-notes/policy").json()
+    assert body["corrections_email"] is None and body["corrections_response_days"] is None

@@ -1154,3 +1154,11 @@ export interface EvidenceNote extends EvidenceNoteSummary {
 	/** The reply time the owner commits to, in working days, if set. */
 	corrections_response_days: number | null;
 }
+
+/** GET /api/evidence-notes/policy: the corrections details for the policy
+ * page, from the same settings as each note's. 404 while notes are off. */
+export interface EvidencePolicy {
+	evidence_notes_version: string;
+	corrections_email: string | null;
+	corrections_response_days: number | null;
+}

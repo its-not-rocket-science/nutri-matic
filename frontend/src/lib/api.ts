@@ -23,6 +23,7 @@ import type {
 	DietaryVocabulary,
 	EvidenceNote,
 	EvidenceNoteSummary,
+	EvidencePolicy,
 	WithdrawnEvidenceNote,
 	FilterKeysResponse,
 	FilterScope,
@@ -222,6 +223,7 @@ export const api = {
 	listEvidenceNotes: () => request<EvidenceNoteSummary[]>('/api/evidence-notes'),
 	listEvidenceNotesForFood: (foodId: number) =>
 		request<EvidenceNoteSummary[]>(`/api/evidence-notes/for-food/${foodId}`),
+	getEvidencePolicy: () => request<EvidencePolicy>('/api/evidence-notes/policy'),
 	getEvidenceNote: (slug: string) =>
 		request<EvidenceNote | WithdrawnEvidenceNote>(`/api/evidence-notes/${encodeURIComponent(slug)}`),
 
