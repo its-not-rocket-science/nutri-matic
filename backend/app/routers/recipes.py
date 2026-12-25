@@ -9,6 +9,7 @@ from ..complement import suggest_complements
 from ..database import get_db
 from ..dietary_filter import filter_excluded_recipes, recipes_dietary_status
 from ..energy_goal import calculate_energy_target
+from ..enumeration_protection import enforce_share_rate_limit
 from ..models import (
     Food,
     FoodNutrient,
@@ -828,14 +829,18 @@ def create_share(
     db: Session = Depends(get_db),
 ):
     recipe = _get_owned_recipe(recipe_id, current_user, db)
+    # Sharing only works with a registered address, so the answer itself
+    # reveals whether one exists. Every attempt counts against a per-account
+    # budget, so it can't be used to check addresses in bulk.
+    enforce_share_rate_limit(current_user.id)
 
     target = db.query(User).filter(User.email == body.email).one_or_none()
     if target is None:
-        raise HTTPException(status_code=404, detail=f"No user with email: {body.email}")
+        raise HTTPException(status_code=404, detail="No account found for that address")
     if target.id == current_user.id:
         raise HTTPException(status_code=422, detail="Can't share a recipe with yourself")
     if _is_shared_with(recipe.id, target.id, db):
-        raise HTTPException(status_code=409, detail=f"Already shared with {body.email}")
+        raise HTTPException(status_code=409, detail="Already shared with that address")
 
     share = RecipeShare(recipe_id=recipe.id, shared_with_user_id=target.id)
     db.add(share)

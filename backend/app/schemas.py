@@ -1271,15 +1271,11 @@ class ClinicianLinkOut(BaseModel):
     id: int
     clinician_email: str
     client_email: str
-    # null only for an invite to someone who hasn't registered yet — see
-    # models.ClinicianClientLink's docstring. Never null for "active"
-    # (accepting requires being a real logged-in user).
+    # Never null for "active" (accepting requires being a real logged-in
+    # user). The clinician sees it only once the link is active: before the
+    # client accepts, it would reveal whether the invited address has an
+    # account (see routers/clinician.py's _clinician_link_out).
     client_user_id: int | None
-    # true once client_email resolves to a real account (whether or not
-    # they've accepted yet) — lets the clinician's UI tell "invited,
-    # awaiting registration" apart from "registered, awaiting accept"
-    # without the frontend re-deriving it from client_user_id itself.
-    client_registered: bool
     status: ClinicianLinkStatus
     created_at: datetime
     responded_at: datetime | None

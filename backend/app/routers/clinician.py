@@ -10,11 +10,12 @@ the scope doc for why that's an explicit, disclosed limitation rather
 than a claim of clinical verification.
 """
 
+import logging
 import os
 import secrets
 from datetime import date, datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -27,6 +28,8 @@ from ..entitlements import PLAN_ENTERPRISE, PLAN_PROFESSIONAL, effective_plan
 from ..invite_protection import enforce_invite_rate_limit
 from ..models import ClinicianClientLink, ClinicianNote, Profile, User
 from .diary import GroupBy, _compute_day_summary, _compute_trends
+
+_invite_logger = logging.getLogger("app.clinician")
 
 DEFAULT_INVITE_MESSAGE = (
     "I'd like to invite you to Nutri-Matic so I can help track your nutrition. "
@@ -49,11 +52,45 @@ def _invite_email_body(clinician_email: str, message: str, token: str) -> str:
 
 
 def _link_out(link: ClinicianClientLink, clinician_email: str, client_email: str) -> schemas.ClinicianLinkOut:
+    """For the client's side of a link (their own pending invites, accept,
+    decline): client_user_id is the caller themselves."""
     return schemas.ClinicianLinkOut(
         id=link.id, clinician_email=clinician_email, client_email=client_email,
-        client_user_id=link.client_user_id, client_registered=link.client_user_id is not None,
+        client_user_id=link.client_user_id,
         status=link.status, created_at=link.created_at, responded_at=link.responded_at,
     )
+
+
+def _clinician_link_out(link: ClinicianClientLink, clinician_email: str, client_email: str) -> schemas.ClinicianLinkOut:
+    """For the clinician's side of a link. Anyone can act as a clinician,
+    so until the client has accepted, nothing here may reveal whether the
+    invited address belongs to an account: no client_user_id, and the
+    address in the same lower-case form whichever way it was resolved
+    (a registered account's stored address keeps its original case)."""
+    if link.status == "active":
+        return _link_out(link, clinician_email, client_email)
+    return schemas.ClinicianLinkOut(
+        id=link.id, clinician_email=clinician_email, client_email=client_email.strip().lower(),
+        client_user_id=None,
+        status=link.status, created_at=link.created_at, responded_at=link.responded_at,
+    )
+
+
+def _send_invite_email(to: str, clinician_email: str, message: str, token: str) -> None:
+    """Runs after the response is sent, so neither its timing nor its
+    failure tells the clinician whether the address was registered. A
+    failure is logged without the address; the pending invite stays and
+    the clinician can cancel it."""
+    try:
+        send_email(
+            to=to,
+            subject=f"{clinician_email} invited you to Nutri-Matic",
+            body_text=_invite_email_body(clinician_email, message, token),
+        )
+    except EmailNotConfigured:
+        _invite_logger.warning("clinician_invite_email_not_sent", extra={"reason": "email_not_configured"})
+    except EmailSendFailed:
+        _invite_logger.error("clinician_invite_email_not_sent", extra={"reason": "send_failed"})
 
 
 def _client_owner_profile(client_user_id: int, db: Session) -> Profile:
@@ -96,7 +133,10 @@ def _require_active_link(clinician_id: int, client_user_id: int, db: Session) ->
 
 @router.post("/invites", response_model=schemas.ClinicianLinkOut, status_code=201)
 def invite_client(
-    body: schemas.ClinicianInviteCreate, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)
+    body: schemas.ClinicianInviteCreate,
+    background_tasks: BackgroundTasks,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
     """Creates a pending link — access only becomes active once the client
     explicitly accepts (see accept_invite). Never grants access on its
@@ -108,7 +148,11 @@ def invite_client(
     with a join link. routers/auth.py's register() resolves
     client_user_id automatically the moment that email registers — see
     models.ClinicianClientLink's docstring for why that still doesn't
-    skip the explicit-accept step."""
+    skip the explicit-accept step.
+
+    Both cases answer identically (same status, same response shape, the
+    same rate limit, the email sent in the background), so a caller
+    cannot use this endpoint to learn whether an address is registered."""
     body_email = body.client_email.strip().lower()
     # case-insensitive: User.email isn't normalized to one case at
     # registration (see UserCreate's validator), so a stored
@@ -119,6 +163,10 @@ def invite_client(
     client = db.query(User).filter(func.lower(User.email) == body_email).one_or_none()
     if client is not None and client.id == current_user.id:
         raise HTTPException(status_code=422, detail="Cannot invite yourself")
+
+    # applies whether or not the address is registered: a limit on only one
+    # branch would itself reveal which branch ran
+    enforce_invite_rate_limit(current_user.id)
 
     active_count = (
         db.query(ClinicianClientLink)
@@ -157,11 +205,7 @@ def invite_client(
             db.add(link)
         db.commit()
         db.refresh(link)
-        return _link_out(link, current_user.email, client.email)
-
-    # only the email-sending path is rate-limited — inviting an
-    # already-registered client (handled above) never sends anything.
-    enforce_invite_rate_limit(current_user.id)
+        return _clinician_link_out(link, current_user.email, body_email)
 
     existing = (
         db.query(ClinicianClientLink)
@@ -192,19 +236,6 @@ def invite_client(
         db.add(link)
 
     try:
-        send_email(
-            to=body_email,
-            subject=f"{current_user.email} invited you to Nutri-Matic",
-            body_text=_invite_email_body(current_user.email, message, token),
-        )
-    except EmailNotConfigured as e:
-        db.rollback()
-        raise HTTPException(status_code=503, detail="Email sending is not configured") from e
-    except EmailSendFailed as e:
-        db.rollback()
-        raise HTTPException(status_code=502, detail=f"Failed to send invite email: {e}") from e
-
-    try:
         db.commit()
     except IntegrityError as e:
         # the "existing" check above is query-then-insert, not atomic —
@@ -216,7 +247,8 @@ def invite_client(
         db.rollback()
         raise HTTPException(status_code=409, detail="A link already exists for that email") from e
     db.refresh(link)
-    return _link_out(link, current_user.email, body_email)
+    background_tasks.add_task(_send_invite_email, body_email, current_user.email, message, token)
+    return _clinician_link_out(link, current_user.email, body_email)
 
 
 @router.get("/invites/pending", response_model=list[schemas.ClinicianLinkOut])
@@ -284,7 +316,7 @@ def cancel_invite(link_id: int, current_user: User = Depends(get_current_user), 
     if link.client_user_id is not None:
         client = db.get(User, link.client_user_id)
         client_email = client.email
-    return _link_out(link, current_user.email, client_email)
+    return _clinician_link_out(link, current_user.email, client_email)
 
 
 @router.delete("/clients/{client_user_id}", status_code=204)
@@ -347,7 +379,7 @@ def list_sent_invites(current_user: User = Depends(get_current_user), db: Sessio
     registered_client_ids = [l.client_user_id for l in links if l.client_user_id is not None]
     clients_by_id = {u.id: u for u in db.query(User).filter(User.id.in_(registered_client_ids)).all()}
     return [
-        _link_out(
+        _clinician_link_out(
             l, current_user.email,
             clients_by_id[l.client_user_id].email if l.client_user_id is not None else l.invite_email,
         )
