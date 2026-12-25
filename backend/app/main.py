@@ -140,6 +140,17 @@ async def log_elevated_status_responses(request: Request, call_next):
     return response
 
 
+@app.middleware("http")
+async def default_no_store(request: Request, call_next):
+    """Responses carry personal and health data, so by default nothing may
+    keep a copy: not the browser's disk cache, the back/forward cache or
+    any proxy. A route that wants caching sets its own Cache-Control,
+    which this leaves alone."""
+    response = await call_next(request)
+    response.headers.setdefault("Cache-Control", "no-store")
+    return response
+
+
 app.include_router(foods.router)
 app.include_router(auth.router)
 app.include_router(account.router)

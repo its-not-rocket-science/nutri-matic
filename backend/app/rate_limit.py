@@ -60,6 +60,17 @@ class SlidingWindowRateLimiter:
                 self._buckets.popitem(last=False)
             return True, 0
 
+    def peek(self, key: str, limit: int, window_seconds: float) -> bool:
+        """Read-only: would a hit for `key` currently be allowed? Records
+        nothing and creates no state — same contract as
+        redis_rate_limit.RedisSlidingWindowRateLimiter.peek."""
+        cutoff = time.monotonic() - window_seconds
+        with self._lock:
+            bucket = self._buckets.get(key)
+            if bucket is None:
+                return True
+            return sum(1 for t in bucket if t >= cutoff) < limit
+
     def reset(self) -> None:
         """Test-only: clears all recorded hits."""
         with self._lock:

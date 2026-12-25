@@ -1052,11 +1052,9 @@ export interface ClinicianLink {
 	id: number;
 	clinician_email: string;
 	client_email: string;
-	/** null only for an invite to someone who hasn't registered yet */
+	/** set once the link is active (and on the client's own view); null
+	 * for the clinician until the client accepts */
 	client_user_id: number | null;
-	/** true once client_email resolves to a real account, whether or not
-	 * they've accepted yet — false means "invited, awaiting registration" */
-	client_registered: boolean;
 	status: ClinicianLinkStatus;
 	created_at: string;
 	responded_at: string | null;

@@ -9,6 +9,7 @@ from ..auth import create_access_token, create_owner_profile, get_current_user, 
 from ..database import get_db
 from ..demo_data import create_demo_account
 from ..demo_protection import enforce_demo_rate_limit
+from ..enumeration_protection import check_register_conflict_budget, record_register_conflict
 from ..models import ClinicianClientLink, User
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -43,8 +44,13 @@ def _resolve_pending_clinician_invites(db: Session, user: User) -> None:
 
 
 @router.post("/register", response_model=schemas.TokenOut, status_code=201)
-def register(body: schemas.UserCreate, db: Session = Depends(get_db)):
+def register(body: schemas.UserCreate, request: Request, db: Session = Depends(get_db)):
+    # "Email already registered" reveals that an address has an account;
+    # hiding it needs an email-verified sign-up flow. Until then, only those
+    # failed attempts use up an IP's budget — see enumeration_protection.py.
+    check_register_conflict_budget(request)
     if db.query(User).filter(User.email == body.email).one_or_none() is not None:
+        record_register_conflict(request)
         raise HTTPException(status_code=409, detail="Email already registered")
 
     user = User(email=body.email, password_hash=hash_password(body.password))

@@ -15,8 +15,13 @@ Deliberately NOT a silent no-op without credentials: an invite email that silent
 their client had been invited when nothing was ever delivered — the
 opposite of this app's "don't fabricate success" rule elsewhere
 (optimizer.py's cost handling, candidate_metadata.py's serving ranges).
-send_email raises EmailNotConfigured instead, and callers must surface
-that as a real error, not swallow it."""
+send_email raises EmailNotConfigured instead of pretending to succeed.
+
+The clinician invite is the one deliberate exception to surfacing the
+failure: telling the clinician that the email could not be sent would
+also tell them the address has no account, and anyone can act as a
+clinician. routers/clinician.py therefore sends in the background and
+logs a failure (never the address) instead of returning it."""
 
 from __future__ import annotations
 

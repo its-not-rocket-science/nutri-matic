@@ -221,9 +221,6 @@
 				{#each sentInvites as invite (invite.id)}
 					<li>
 						<span>{invite.client_email}</span>
-						<span class="muted">
-							{invite.client_registered ? 'awaiting their accept' : 'awaiting registration'}
-						</span>
 						<button type="button" onclick={() => handleCancelInvite(invite.id)}>Cancel</button>
 					</li>
 				{/each}
