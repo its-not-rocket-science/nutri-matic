@@ -82,9 +82,10 @@ def _resolve_jwt_secret() -> str:
 
 JWT_SECRET = _resolve_jwt_secret()
 JWT_ALGORITHM = "HS256"
-# Shortened from 7 days per docs/auth-model-review.md — there's no
-# revocation mechanism, so this is the main lever against a stolen token
-# staying valid for a long window. 24h balances that against not forcing
+# Shortened from 7 days per docs/auth-model-review.md. Revocation is
+# per account only (users.session_version: changing the password or
+# "sign out other devices" ends every older token), not per token, so
+# this is still the main lever against a stolen token staying valid. 24h balances that against not forcing
 # a stuck-open frontend to re-prompt login mid-session.
 JWT_EXPIRY = timedelta(hours=24)
 
@@ -128,9 +129,13 @@ def create_owner_profile(db: Session, user: User, name: str = "Me") -> Profile:
     return profile
 
 
-def create_access_token(user_id: int) -> str:
+def create_access_token(user_id: int, session_version: int = 0) -> str:
+    """`sv` is the account's session_version when the token was issued.
+    Changing the password or signing out other devices bumps that number,
+    which ends every token issued before it (see token_is_current)."""
     payload = {
         "sub": str(user_id),
+        "sv": session_version,
         "exp": datetime.now(timezone.utc) + JWT_EXPIRY,
     }
     return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
@@ -140,13 +145,25 @@ class InvalidToken(ValueError):
     pass
 
 
-def decode_access_token(token: str) -> int:
-    """Returns the user id encoded in the token, or raises InvalidToken."""
+def decode_access_token_claims(token: str) -> tuple[int, int]:
+    """Returns (user id, session version), or raises InvalidToken. Tokens
+    issued before session versions existed carry no `sv` and count as 0,
+    the version every account started at, so they stay valid until the
+    account's first password change or sign-out of other devices."""
     try:
         payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
-        return int(payload["sub"])
-    except (jwt.InvalidTokenError, KeyError, ValueError) as e:
+        return int(payload["sub"]), int(payload.get("sv", 0))
+    except (jwt.InvalidTokenError, KeyError, ValueError, TypeError) as e:
         raise InvalidToken(str(e)) from e
+
+
+def decode_access_token(token: str) -> int:
+    """Returns the user id encoded in the token, or raises InvalidToken."""
+    return decode_access_token_claims(token)[0]
+
+
+def token_is_current(user: User, session_version: int) -> bool:
+    return session_version == (user.session_version or 0)
 
 
 _bearer = HTTPBearer()
@@ -158,12 +175,14 @@ def get_current_user(
     db: Session = Depends(get_db),
 ) -> User:
     try:
-        user_id = decode_access_token(credentials.credentials)
+        user_id, session_version = decode_access_token_claims(credentials.credentials)
     except InvalidToken:
         raise HTTPException(status_code=401, detail="Invalid or expired token") from None
 
     user = db.get(User, user_id)
-    if user is None or is_expired_demo(user):
+    # a token from before the last password change / sign-out of other
+    # devices gets the same generic answer as any other rejected token
+    if user is None or is_expired_demo(user) or not token_is_current(user, session_version):
         # Same generic message as an actually-expired/invalid JWT — an
         # expired demo account must not be distinguishable from any other
         # rejected token (see demo_lifecycle.py).
@@ -214,11 +233,11 @@ def get_optional_current_user(
     if credentials is None:
         return None
     try:
-        user_id = decode_access_token(credentials.credentials)
+        user_id, session_version = decode_access_token_claims(credentials.credentials)
     except InvalidToken:
         return None
     user = db.get(User, user_id)
-    if user is not None and is_expired_demo(user):
+    if user is not None and (is_expired_demo(user) or not token_is_current(user, session_version)):
         return None
     return user
 

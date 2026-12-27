@@ -237,6 +237,16 @@ export const api = {
 	getAccount: () => request<User>('/api/account'),
 	updateAccount: (body: AccountUpdate) =>
 		request<User>('/api/account', { method: 'PUT', body: JSON.stringify(body) }),
+	/** Changes the password and ends every other session; the returned
+	 * token replaces this session's (see profile page). */
+	changePassword: (currentPassword: string, newPassword: string) =>
+		request<TokenResponse>('/api/account/password', {
+			method: 'POST',
+			body: JSON.stringify({ current_password: currentPassword, new_password: newPassword })
+		}),
+	/** Ends every session except this one; returns this session's new token. */
+	signOutOtherSessions: () =>
+		request<TokenResponse>('/api/account/sign-out-other-sessions', { method: 'POST' }),
 	/** Everything stored about the account, as parsed JSON — the caller
 	 * turns it into a file download (see profile page). */
 	exportAccount: () => request<Record<string, unknown>>('/api/account/export'),

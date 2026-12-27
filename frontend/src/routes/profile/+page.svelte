@@ -12,6 +12,16 @@
 	let accountError: string | null = $state(null);
 	let savingAccount = $state(false);
 
+	let currentPassword = $state('');
+	let newPassword = $state('');
+	let confirmPassword = $state('');
+	let changingPassword = $state(false);
+	let passwordError: string | null = $state(null);
+	let passwordMessage: string | null = $state(null);
+	let signingOutOthers = $state(false);
+	let sessionsError: string | null = $state(null);
+	let sessionsMessage: string | null = $state(null);
+
 	let exporting = $state(false);
 	let exportError: string | null = $state(null);
 	let showDelete = $state(false);
@@ -154,6 +164,44 @@
 			accountError = e instanceof Error ? e.message : String(e);
 		} finally {
 			savingAccount = false;
+		}
+	}
+
+	async function handleChangePassword(e: SubmitEvent) {
+		e.preventDefault();
+		passwordError = null;
+		passwordMessage = null;
+		if (newPassword !== confirmPassword) {
+			passwordError = "The new passwords don't match.";
+			return;
+		}
+		changingPassword = true;
+		try {
+			const { access_token } = await api.changePassword(currentPassword, newPassword);
+			auth.setToken(access_token);
+			currentPassword = '';
+			newPassword = '';
+			confirmPassword = '';
+			passwordMessage = 'Password changed. Any other devices have been signed out.';
+		} catch (e) {
+			passwordError = e instanceof Error ? e.message : String(e);
+		} finally {
+			changingPassword = false;
+		}
+	}
+
+	async function handleSignOutOthers() {
+		sessionsError = null;
+		sessionsMessage = null;
+		signingOutOthers = true;
+		try {
+			const { access_token } = await api.signOutOtherSessions();
+			auth.setToken(access_token);
+			sessionsMessage = 'Every other device has been signed out.';
+		} catch (e) {
+			sessionsError = e instanceof Error ? e.message : String(e);
+		} finally {
+			signingOutOthers = false;
 		}
 	}
 
@@ -431,6 +479,72 @@
 			{savingAccount ? 'Saving…' : 'Save currency'}
 		</button>
 	</form>
+
+	<section class="card security-section">
+		<h2>Password and sessions</h2>
+		<form onsubmit={handleChangePassword}>
+			<h3>Change password</h3>
+			<div class="field">
+				<label for="current-password">Current password</label>
+				<input
+					id="current-password"
+					type="password"
+					autocomplete="current-password"
+					required
+					bind:value={currentPassword}
+				/>
+			</div>
+			<div class="field">
+				<label for="new-password">New password</label>
+				<input
+					id="new-password"
+					type="password"
+					autocomplete="new-password"
+					minlength="8"
+					required
+					bind:value={newPassword}
+				/>
+				<p class="muted field-note">At least 8 characters.</p>
+			</div>
+			<div class="field">
+				<label for="confirm-password">New password again</label>
+				<input
+					id="confirm-password"
+					type="password"
+					autocomplete="new-password"
+					minlength="8"
+					required
+					bind:value={confirmPassword}
+				/>
+			</div>
+			{#if passwordError}
+				<p class="error">{passwordError}</p>
+			{/if}
+			{#if passwordMessage}
+				<p class="success-text" role="status">{passwordMessage}</p>
+			{/if}
+			<button type="submit" class="btn btn-secondary" disabled={changingPassword}>
+				{changingPassword ? 'Changing…' : 'Change password'}
+			</button>
+		</form>
+
+		<div class="sessions">
+			<h3>Other devices</h3>
+			<p class="muted">
+				Signs out everywhere you're logged in except here, for example after losing a phone.
+				API keys keep working; revoke those separately.
+			</p>
+			{#if sessionsError}
+				<p class="error">{sessionsError}</p>
+			{/if}
+			{#if sessionsMessage}
+				<p class="success-text" role="status">{sessionsMessage}</p>
+			{/if}
+			<button type="button" class="btn btn-secondary" onclick={handleSignOutOthers} disabled={signingOutOthers}>
+				{signingOutOthers ? 'Signing out…' : 'Sign out other devices'}
+			</button>
+		</div>
+	</section>
 
 	<section class="card data-section">
 		<h2>Your data</h2>
@@ -848,9 +962,15 @@
 		max-width: 32rem;
 		margin-bottom: var(--space-5);
 	}
-	.data-section {
+	.data-section,
+	.security-section {
 		max-width: 32rem;
 		margin-bottom: var(--space-5);
+	}
+	.sessions {
+		margin-top: var(--space-4);
+		padding-top: var(--space-4);
+		border-top: 1px solid var(--color-border);
 	}
 	.delete-toggle {
 		margin-top: var(--space-4);

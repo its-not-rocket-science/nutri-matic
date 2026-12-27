@@ -60,7 +60,7 @@ def register(body: schemas.UserCreate, request: Request, db: Session = Depends(g
     _resolve_pending_clinician_invites(db, user)
     db.commit()
     db.refresh(user)
-    return schemas.TokenOut(access_token=create_access_token(user.id))
+    return schemas.TokenOut(access_token=create_access_token(user.id, user.session_version or 0))
 
 
 @router.post("/login", response_model=schemas.TokenOut)
@@ -78,7 +78,7 @@ def login(body: schemas.LoginRequest, db: Session = Depends(get_db)):
         # so repeated failures stand out in the container logs.
         _auth_logger.error("auth_login_failed", extra={"reason": "invalid_credentials"})
         raise HTTPException(status_code=401, detail="Incorrect email or password")
-    return schemas.TokenOut(access_token=create_access_token(user.id))
+    return schemas.TokenOut(access_token=create_access_token(user.id, user.session_version or 0))
 
 
 @router.post("/demo", response_model=schemas.TokenOut, status_code=201)

@@ -74,3 +74,16 @@ everywhere" action. This gives real, immediate revocation without any
 refresh-token infrastructure — it's a much smaller change than rotation,
 and worth building before refresh tokens if revocation turns out to be
 the actual need (rather than long-lived sessions).
+
+**Update (2026-12-27): that follow-up is now built**, as an integer
+rather than a timestamp: `users.session_version` is carried in every
+token as `sv` and checked in `get_current_user` and
+`get_optional_current_user`. Changing the password
+(`POST /api/account/password`) and "sign out other devices"
+(`POST /api/account/sign-out-other-sessions`) increment it, ending every
+older token, and return a fresh token for the session that asked. An
+integer avoids comparing a token's issue time against a timestamp at
+second resolution, where a token issued in the same second as the bump
+would be ambiguous. Tokens issued before the column existed carry no
+`sv` and are read as 0, the starting value, so deploying it signed
+nobody out. API keys are unaffected; they are revoked on their own.

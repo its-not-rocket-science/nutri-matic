@@ -2,10 +2,12 @@
 
 - Export (`GET /api/account/export`) reads every row the account owns,
   so each request counts against a per-account budget.
-- Deletion (`POST /api/account/delete`) asks for the password again.
-  Only wrong passwords count, per account, so someone holding a stolen
-  session token can't use it to guess the password; once over budget
-  every attempt is refused until the window passes.
+- Deleting the account (`POST /api/account/delete`) and changing the
+  password (`POST /api/account/password`) both ask for the current
+  password again. Wrong passwords on either share one budget per account,
+  so someone holding a stolen session token can't use it to guess the
+  password; once over budget every attempt is refused until the window
+  passes.
 
 Same backend selection and failure policy as enumeration_protection.py:
 the shared Redis limiter when REDIS_URL is set, the in-process fallback
@@ -30,7 +32,7 @@ DELETE_PASSWORD_FAILURE_WINDOW_SECONDS = int(
 )
 
 _export_fallback = SlidingWindowRateLimiter()
-_delete_failure_fallback = SlidingWindowRateLimiter()
+_password_recheck_fallback = SlidingWindowRateLimiter()
 
 _STORE_UNAVAILABLE_DETAIL = "Temporarily unavailable. Try again shortly."
 
@@ -62,33 +64,33 @@ def enforce_export_rate_limit(user_id: int) -> None:
         )
 
 
-def check_delete_password_budget(user_id: int) -> None:
-    """Before checking the password: 429 if this account has used its
-    budget of wrong passwords. Records nothing."""
-    limiter, key = _backend(_delete_failure_fallback, "account-delete-failure", str(user_id))
+def check_password_recheck_budget(user_id: int) -> None:
+    """Before checking a re-entered password: 429 if this account has used
+    its budget of wrong passwords. Records nothing."""
+    limiter, key = _backend(_password_recheck_fallback, "password-recheck-failure", str(user_id))
     try:
         allowed = limiter.peek(key, DELETE_PASSWORD_FAILURE_LIMIT, DELETE_PASSWORD_FAILURE_WINDOW_SECONDS)
     except RateLimitStoreError as exc:
-        raise _store_error("account_delete_rate_limit_store_error", exc) from exc
+        raise _store_error("password_recheck_rate_limit_store_error", exc) from exc
     if not allowed:
-        _logger.warning("account_delete_rate_limited")
+        _logger.warning("password_recheck_rate_limited")
         raise HTTPException(status_code=429, detail="Too many attempts. Try again later.")
 
 
-def record_delete_password_failure(user_id: int) -> None:
-    limiter, key = _backend(_delete_failure_fallback, "account-delete-failure", str(user_id))
+def record_password_recheck_failure(user_id: int) -> None:
+    limiter, key = _backend(_password_recheck_fallback, "password-recheck-failure", str(user_id))
     try:
         limiter.hit(key, DELETE_PASSWORD_FAILURE_LIMIT, DELETE_PASSWORD_FAILURE_WINDOW_SECONDS)
     except RateLimitStoreError as exc:
         # the 403 is still the right answer; the next attempt's budget
         # check fails closed if the store stays down
-        _logger.error("account_delete_rate_limit_store_error", extra={"error": str(exc)})
+        _logger.error("password_recheck_rate_limit_store_error", extra={"error": str(exc)})
 
 
 def reset_account_rate_limits() -> None:
     """Test-only: same contract as enumeration_protection.reset_enumeration_rate_limits."""
     _export_fallback.reset()
-    _delete_failure_fallback.reset()
+    _password_recheck_fallback.reset()
     redis_limiter = get_redis_rate_limiter()
     if redis_limiter is not None:
         redis_limiter.flush_all_test_only()
