@@ -257,8 +257,26 @@ def _convert_rows(db: Session, model, rows: list[Any], recipe_by_id: dict[int, R
     return converted
 
 
+def _lock_user_query(db: Session, user_id: int):
+    return db.query(User).filter(User.id == user_id).with_for_update()
+
+
+def _lock_owned_recipes_query(db: Session, user_id: int):
+    return db.query(Recipe).filter(Recipe.user_id == user_id).order_by(Recipe.id).with_for_update()
+
+
 def _convert_other_users_recipe_references(db: Session, user_id: int) -> int:
-    recipes = db.query(Recipe).filter(Recipe.user_id == user_id).all()
+    # Row locks first (PostgreSQL; SQLite ignores FOR UPDATE). Inserting a
+    # row that references a user or recipe takes FOR KEY SHARE on it,
+    # which conflicts with FOR UPDATE. So a diary/meal-plan/template entry
+    # for one of these recipes that is still uncommitted makes us wait
+    # here until it commits, and the scan below then sees and converts it;
+    # one started after this point waits for the deletion and then fails
+    # its foreign-key check, rather than slipping in between the scan and
+    # the purge's unconditional deletes and being lost. Locking the user
+    # row likewise stops a new recipe being created mid-deletion.
+    _lock_user_query(db, user_id).one()
+    recipes = _lock_owned_recipes_query(db, user_id).all()
     if not recipes:
         return 0
     recipe_by_id = {r.id: r for r in recipes}

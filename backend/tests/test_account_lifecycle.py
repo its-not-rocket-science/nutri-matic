@@ -270,6 +270,42 @@ def test_other_peoples_entries_for_a_deleted_recipe_become_its_ingredients(db):
     assert db.query(DiaryEntry).filter(DiaryEntry.recipe_id.isnot(None)).count() == 0
 
 
+def test_deletion_locks_the_user_and_their_recipes_before_scanning(db):
+    """SQLite has no row locks, so check the SQL PostgreSQL would get: the
+    user and owned-recipe rows are selected FOR UPDATE, so a concurrent
+    entry for one of those recipes either commits first (and is converted)
+    or fails after the deletion, never lost in between."""
+    from sqlalchemy.dialects import postgresql
+
+    from app.account_lifecycle import _lock_owned_recipes_query, _lock_user_query
+
+    for query in (_lock_user_query(db, 1), _lock_owned_recipes_query(db, 1)):
+        sql = str(query.statement.compile(dialect=postgresql.dialect()))
+        assert sql.rstrip().endswith("FOR UPDATE"), sql
+
+
+def test_locks_are_taken_before_any_reference_is_read(db, monkeypatch):
+    import app.account_lifecycle as lifecycle
+
+    add_foods(db)
+    user = make_user(db, "leaving@example.com")
+    db.commit()
+    order = []
+    real_user, real_recipes = lifecycle._lock_user_query, lifecycle._lock_owned_recipes_query
+    monkeypatch.setattr(lifecycle, "_lock_user_query", lambda *a: order.append("user") or real_user(*a))
+    monkeypatch.setattr(lifecycle, "_lock_owned_recipes_query",
+                        lambda *a: order.append("recipes") or real_recipes(*a))
+    original_convert = lifecycle._convert_rows
+    monkeypatch.setattr(lifecycle, "_convert_rows", lambda *a: order.append("scan") or original_convert(*a))
+    recipe = Recipe(user_id=user.id, name="Porridge", servings=1)
+    db.add(recipe)
+    db.commit()
+
+    delete_account(db, user)
+    assert order[:2] == ["user", "recipes"]
+    assert "scan" in order[2:]
+
+
 def test_system_account_is_not_deletable(db):
     user = make_user(db, "system@example.com")
     user.is_system = True
