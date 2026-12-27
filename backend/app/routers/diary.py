@@ -187,8 +187,10 @@ def copy_day(
 
     created: list[DiaryEntry] = []
     for source_entry in source_entries:
-        # a recipe logged that day might since have been deleted — skip rather
-        # than fail the whole copy for one stale entry
+        # a recipe logged that day might since have stopped being visible
+        # (unshared) — skip rather than fail the whole copy for one entry.
+        # A deleted recipe's entries were already turned into its
+        # ingredients (recipe_references.py), so they copy as foods.
         if source_entry.recipe_id is not None:
             recipe = db.get(Recipe, source_entry.recipe_id)
             if recipe is None or not is_recipe_visible(recipe, current_user, db):
@@ -832,8 +834,9 @@ def get_quick_add(limit: int = 10, profile: Profile = Depends(get_owned_profile)
 
     items: list[schemas.QuickAddItemOut] = []
     for (kind, obj_id), group in groups.items():
-        # a recipe logged in the past may since have been deleted — skip rather than
-        # surface a quick-add entry that would 422 when applied. Foods aren't deletable.
+        # defensive: deleting a recipe turns its entries into its ingredients
+        # (recipe_references.py), so a missing recipe shouldn't occur; skip
+        # one rather than surface a quick-add entry that would 422 when applied.
         if kind == "recipe" and obj_id not in recipes_by_id:
             continue
         entry = group["last_entry"]

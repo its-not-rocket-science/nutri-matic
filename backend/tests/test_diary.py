@@ -435,7 +435,10 @@ def test_quick_add_scoped_to_user(client):
     assert res.json() == {"recent": [], "frequent": []}
 
 
-def test_quick_add_skips_deleted_recipe(client):
+def test_quick_add_after_recipe_deleted_offers_its_ingredients(client):
+    """Deleting a recipe turns the entries that logged it into its
+    ingredients (recipe_references.py), so quick-add offers those foods
+    rather than a recipe that no longer exists."""
     token = register_and_token(client, "a@example.com")
     recipe = client.post(
         "/api/recipes",
@@ -447,10 +450,11 @@ def test_quick_add_skips_deleted_recipe(client):
         json={"entry_date": "2026-07-01", "meal": "breakfast", "recipe_id": recipe["id"], "quantity_servings": 1},
         headers=auth_headers(token),
     )
-    client.delete(f"/api/recipes/{recipe['id']}", headers=auth_headers(token))
+    assert client.delete(f"/api/recipes/{recipe['id']}", headers=auth_headers(token)).status_code == 204
 
-    res = client.get("/api/diary/quick-add", headers=auth_headers(token))
-    assert res.json() == {"recent": [], "frequent": []}
+    res = client.get("/api/diary/quick-add", headers=auth_headers(token)).json()
+    assert [(i["food_id"], i["recipe_id"]) for i in res["recent"]] == [(1, None)]
+    assert [(i["food_id"], i["recipe_id"]) for i in res["frequent"]] == [(1, None)]
 
 
 def test_copy_day_duplicates_all_meals(client):
@@ -501,7 +505,7 @@ def test_copy_day_is_additive_not_overwriting(client):
     assert meals == {"breakfast", "dinner"}  # the pre-existing dinner entry survived
 
 
-def test_copy_day_skips_deleted_recipe(client):
+def test_copy_day_after_recipe_deleted_copies_its_ingredients(client):
     token = register_and_token(client, "a@example.com")
     recipe = client.post(
         "/api/recipes",
@@ -513,12 +517,12 @@ def test_copy_day_skips_deleted_recipe(client):
         json={"entry_date": "2026-07-13", "meal": "breakfast", "recipe_id": recipe["id"], "quantity_servings": 1},
         headers=auth_headers(token),
     )
-    client.delete(f"/api/recipes/{recipe['id']}", headers=auth_headers(token))
+    assert client.delete(f"/api/recipes/{recipe['id']}", headers=auth_headers(token)).status_code == 204
 
     res = client.post(
         "/api/diary/copy-day?source_date=2026-07-13&target_date=2026-07-14", headers=auth_headers(token)
     )
-    assert res.json() == []
+    assert [(e["food_id"], e["quantity_g"], e["recipe_id"]) for e in res.json()] == [(1, 100, None)]
 
 
 def test_copy_day_scoped_to_user(client):

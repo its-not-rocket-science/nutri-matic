@@ -33,6 +33,8 @@ from ..protein_absorption import compute_absorbed_protein_with_coverage
 from ..protein_requirement import calculate_protein_target_g
 from ..reference_patterns import DEFAULT_PATTERN
 from ..recipe_access import get_owned_recipe as _get_owned_recipe
+from ..recipe_references import delete_ingredient
+from ..recipe_references import delete_recipe as delete_recipe_and_dependents
 from ..recipe_access import get_visible_recipe as _get_visible_recipe
 from ..recipe_access import is_shared_with as _is_shared_with
 from .diary import _rank_foods_by_nutrient
@@ -339,10 +341,17 @@ def get_recipe(recipe_id: int, current_user: User = Depends(get_current_user), d
 
 @router.delete("/{recipe_id}", status_code=204)
 def delete_recipe(recipe_id: int, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Deletes the recipe and everything attached to it. Diary, meal-plan
+    and template entries that logged it (the owner's or anyone it was
+    shared with) keep their nutrition as the recipe's ingredients; see
+    recipe_references.delete_recipe."""
     recipe = _get_owned_recipe(recipe_id, current_user, db)
-    db.query(RecipeIngredient).filter(RecipeIngredient.recipe_id == recipe.id).delete()
-    db.delete(recipe)
-    db.commit()
+    try:
+        delete_recipe_and_dependents(db, recipe.id)
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
 
 
 @router.patch("/{recipe_id}", response_model=schemas.RecipeOut)
@@ -434,7 +443,7 @@ def remove_ingredient(
     remaining = db.query(RecipeIngredient).filter(RecipeIngredient.recipe_id == recipe.id).count()
     if remaining <= 1:
         raise HTTPException(status_code=422, detail="A recipe needs at least one ingredient")
-    db.delete(ingredient)
+    delete_ingredient(db, ingredient)
     db.commit()
     db.refresh(recipe)
     return _recipe_out(recipe, db, current_user)
