@@ -51,13 +51,38 @@ def _require_current_password(user: User, password: str, failure_event: str) -> 
         raise HTTPException(status_code=403, detail="Incorrect password")
 
 
-def _end_other_sessions(user: User, db: Session) -> schemas.TokenOut:
+_SESSION_ENDED_DETAIL = "Invalid or expired token"
+
+
+def _end_other_sessions(user: User, db: Session, *, new_password_hash: str | None = None) -> schemas.TokenOut:
     """Bumps the session version, which ends every token issued before
-    now, and returns a fresh token so this session carries on."""
-    user.session_version = (user.session_version or 0) + 1
+    now, and returns a fresh token so this session carries on. With
+    `new_password_hash`, the password changes in the same statement.
+
+    One conditional UPDATE does both: it only matches while the version
+    is still the one this request authenticated with (get_current_user
+    checked the token against it). If an overlapping request (another
+    device signing out, or a second password change) bumped it first,
+    this request's own session has already been ended: nothing is
+    written and it gets the same 401 as any other ended session, instead
+    of both requests writing the same next version and one of them
+    keeping a token that should have been revoked. The new token carries
+    the version this UPDATE set (loaded + 1), not a re-read after commit,
+    which could pick up a later request's version."""
+    loaded_version = user.session_version or 0
+    values: dict = {User.session_version: loaded_version + 1}
+    if new_password_hash is not None:
+        values[User.password_hash] = new_password_hash
+    updated = (
+        db.query(User)
+        .filter(User.id == user.id, User.session_version == loaded_version)
+        .update(values, synchronize_session=False)
+    )
+    if updated != 1:
+        db.rollback()
+        raise HTTPException(status_code=401, detail=_SESSION_ENDED_DETAIL)
     db.commit()
-    db.refresh(user)
-    return schemas.TokenOut(access_token=create_access_token(user.id, user.session_version))
+    return schemas.TokenOut(access_token=create_access_token(user.id, loaded_version + 1))
 
 
 @router.post("/password", response_model=schemas.TokenOut)
@@ -73,8 +98,7 @@ def change_password(
     _require_current_password(current_user, body.current_password, "password_change_failed")
     if body.new_password == body.current_password:
         raise HTTPException(status_code=422, detail="Choose a password different from your current one.")
-    current_user.password_hash = hash_password(body.new_password)
-    token = _end_other_sessions(current_user, db)
+    token = _end_other_sessions(current_user, db, new_password_hash=hash_password(body.new_password))
     _logger.info("password_changed")
     return token
 

@@ -145,6 +145,75 @@ def test_tokens_without_a_session_version_still_work_until_the_first_change(clie
     assert client.get("/api/account", headers=bearer(legacy)).status_code == 401
 
 
+def _load_user(client, email="me@example.com"):
+    from app.models import User
+
+    db = next(app.dependency_overrides[get_db]())
+    return db, db.query(User).filter(User.email == email).one()
+
+
+def _bump_elsewhere(client, email="me@example.com"):
+    """Another request's sign-out committing in between."""
+    from app.models import User
+
+    other = next(app.dependency_overrides[get_db]())
+    user = other.query(User).filter(User.email == email).one()
+    user.session_version += 1
+    other.commit()
+    version = user.session_version
+    other.close()
+    return version
+
+
+def test_overlapping_sign_outs_cannot_both_succeed(client):
+    """Two requests that loaded the same session version: the one that
+    commits second must not write the same next version and keep a
+    token; its session was already ended by the first."""
+    from fastapi import HTTPException
+
+    from app.models import User
+    from app.routers.account import _end_other_sessions
+
+    register(client)
+    db, stale_user = _load_user(client)
+    assert stale_user.session_version == 0
+    winner_version = _bump_elsewhere(client)
+    assert winner_version == 1
+
+    with pytest.raises(HTTPException) as raised:
+        _end_other_sessions(stale_user, db)
+    assert raised.value.status_code == 401
+    fresh = next(app.dependency_overrides[get_db]())
+    assert fresh.query(User.session_version).filter(User.email == "me@example.com").scalar() == 1
+
+
+def test_password_change_that_loses_the_race_changes_nothing(client):
+    from fastapi import HTTPException
+
+    from app.auth import hash_password
+    from app.routers.account import _end_other_sessions
+
+    register(client)
+    db, stale_user = _load_user(client)
+    _bump_elsewhere(client)
+    with pytest.raises(HTTPException):
+        _end_other_sessions(stale_user, db, new_password_hash=hash_password(NEW_PASSWORD))
+    assert login(client, PASSWORD).status_code == 200
+    assert login(client, NEW_PASSWORD).status_code == 401
+
+
+def test_new_token_carries_the_version_this_request_set(client):
+    """Not a re-read after commit, which could pick up a later request's
+    version."""
+    from app.routers.account import _end_other_sessions
+
+    register(client)
+    db, user = _load_user(client)
+    token = _end_other_sessions(user, db).access_token
+    _bump_elsewhere(client)  # a later request
+    assert decode_access_token_claims(token)[1] == 1
+
+
 def test_demo_accounts_cannot_change_password(client):
     res = client.post("/api/auth/demo")
     token = res.json()["access_token"]
