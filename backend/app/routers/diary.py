@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import or_
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from .. import schemas
@@ -25,6 +25,7 @@ from ..database import get_db
 from ..dietary_filter import filter_excluded_foods, filter_excluded_recipes
 from ..energy import calculate_age
 from ..energy_goal import calculate_energy_target
+from ..entry_mutation import EntryConflict, commit_entry_mutation
 from ..entitlements import (
     FREE_TIER_SNAPSHOT_LIMIT,
     PLAN_ENTERPRISE,
@@ -164,18 +165,25 @@ def create_entry(
 def copy_day(
     source_date: date,
     target_date: date,
+    meal: schemas.Meal | None = None,
+    target_meal: schemas.Meal | None = None,
     current_user: User = Depends(get_current_user),
     profile: Profile = Depends(get_owned_profile),
     db: Session = Depends(get_db),
 ):
     """Copies every entry logged on source_date onto target_date — additive,
     like the meal-plan/diary-template apply endpoints: existing entries on
-    target_date are left alone, never overwritten or deleted."""
-    source_entries = (
-        db.query(DiaryEntry)
-        .filter(DiaryEntry.profile_id == profile.id, DiaryEntry.entry_date == source_date)
-        .all()
-    )
+    target_date are left alone, never overwritten or deleted.
+
+    With `meal`, only that meal's entries are copied ("copy yesterday's
+    breakfast"); `target_meal` then puts them in a different meal on the
+    target day (e.g. yesterday's dinner as today's lunch)."""
+    if target_meal is not None and meal is None:
+        raise HTTPException(status_code=422, detail="target_meal needs meal: say which meal to copy")
+    query = db.query(DiaryEntry).filter(DiaryEntry.profile_id == profile.id, DiaryEntry.entry_date == source_date)
+    if meal is not None:
+        query = query.filter(DiaryEntry.meal == meal)
+    source_entries = query.order_by(DiaryEntry.id).all()
 
     created: list[DiaryEntry] = []
     for source_entry in source_entries:
@@ -190,7 +198,7 @@ def copy_day(
             user_id=current_user.id,
             profile_id=profile.id,
             entry_date=target_date,
-            meal=source_entry.meal,
+            meal=target_meal or source_entry.meal,
             food_id=source_entry.food_id,
             quantity_g=source_entry.quantity_g,
             recipe_id=source_entry.recipe_id,
@@ -950,6 +958,96 @@ def get_trends(
     db: Session = Depends(get_db),
 ):
     return _compute_trends(start_date, end_date, group_by, profile, db)
+
+
+FIND_MIN_QUERY_LENGTH = 2
+FIND_RESULT_LIMIT = 20
+
+
+def _like_pattern(text: str) -> str:
+    escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{escaped}%"
+
+
+@router.get("/find", response_model=list[schemas.DiaryFindResult])
+def find_in_diary(q: str, profile: Profile = Depends(get_owned_profile), db: Session = Depends(get_db)):
+    """Foods and recipes this profile has logged whose name contains `q`
+    (case-insensitive), most recently logged first, each with the last
+    date it was logged so the page can jump to that day."""
+    text = q.strip()
+    if len(text) < FIND_MIN_QUERY_LENGTH:
+        raise HTTPException(status_code=422, detail=f"Type at least {FIND_MIN_QUERY_LENGTH} characters")
+    pattern = _like_pattern(text)
+    results: list[schemas.DiaryFindResult] = []
+
+    food_rows = (
+        db.query(Food.id, Food.name, func.max(DiaryEntry.entry_date), func.count(DiaryEntry.id))
+        .join(DiaryEntry, DiaryEntry.food_id == Food.id)
+        .filter(DiaryEntry.profile_id == profile.id, Food.name.ilike(pattern, escape="\\"))
+        .group_by(Food.id, Food.name)
+        .order_by(func.max(DiaryEntry.entry_date).desc(), Food.name)
+        .limit(FIND_RESULT_LIMIT)
+        .all()
+    )
+    results += [
+        schemas.DiaryFindResult(kind="food", food_id=fid, recipe_id=None, name=name, last_logged=last, times_logged=n)
+        for fid, name, last, n in food_rows
+    ]
+    recipe_rows = (
+        db.query(Recipe.id, Recipe.name, func.max(DiaryEntry.entry_date), func.count(DiaryEntry.id))
+        .join(DiaryEntry, DiaryEntry.recipe_id == Recipe.id)
+        .filter(DiaryEntry.profile_id == profile.id, Recipe.name.ilike(pattern, escape="\\"))
+        .group_by(Recipe.id, Recipe.name)
+        .order_by(func.max(DiaryEntry.entry_date).desc(), Recipe.name)
+        .limit(FIND_RESULT_LIMIT)
+        .all()
+    )
+    results += [
+        schemas.DiaryFindResult(kind="recipe", food_id=None, recipe_id=rid, name=name, last_logged=last, times_logged=n)
+        for rid, name, last, n in recipe_rows
+    ]
+    results.sort(key=lambda r: (-r.last_logged.toordinal(), r.name.lower()))
+    return results[:FIND_RESULT_LIMIT]
+
+
+@router.patch("/{entry_id}", response_model=schemas.DiaryEntryOut)
+def update_entry(
+    entry_id: int,
+    body: schemas.DiaryEntryUpdate,
+    profile: Profile = Depends(get_owned_profile),
+    db: Session = Depends(get_db),
+):
+    """Changes an entry's amount and/or meal in place. A food entry takes
+    quantity_g, a recipe entry quantity_servings; the other is a 422.
+    409 if the entry changed since the caller loaded it."""
+    entry = db.get(DiaryEntry, entry_id)
+    if entry is None or entry.profile_id != profile.id:
+        raise HTTPException(status_code=404, detail="Diary entry not found")
+    if body.meal is None and body.quantity_g is None and body.quantity_servings is None:
+        raise HTTPException(status_code=422, detail="Nothing to change: give meal, quantity_g or quantity_servings")
+    if body.quantity_g is not None and entry.food_id is None:
+        raise HTTPException(status_code=422, detail="This is a recipe entry: change quantity_servings instead")
+    if body.quantity_servings is not None and entry.recipe_id is None:
+        raise HTTPException(status_code=422, detail="This is a food entry: change quantity_g instead")
+    if entry.version != body.expected_version:
+        raise HTTPException(status_code=409, detail="This entry changed since you loaded it. Reload and try again.")
+
+    if body.meal is not None:
+        entry.meal = body.meal
+    if body.quantity_g is not None:
+        entry.quantity_g = body.quantity_g
+    if body.quantity_servings is not None:
+        entry.quantity_servings = body.quantity_servings
+    try:
+        commit_entry_mutation(db)
+    except EntryConflict:
+        raise HTTPException(
+            status_code=409, detail="This entry changed since you loaded it. Reload and try again."
+        ) from None
+    db.refresh(entry)
+    foods_by_id = {entry.food_id: db.get(Food, entry.food_id)} if entry.food_id else {}
+    recipes_by_id = {entry.recipe_id: db.get(Recipe, entry.recipe_id)} if entry.recipe_id else {}
+    return _entry_out(entry, foods_by_id, recipes_by_id)
 
 
 @router.delete("/{entry_id}", status_code=204)

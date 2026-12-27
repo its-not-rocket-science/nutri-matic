@@ -787,6 +787,31 @@ class DiaryEntryCreate(BaseModel):
         return self
 
 
+class DiaryEntryUpdate(BaseModel):
+    """Edits an entry in place: its amount and/or meal. The food or recipe
+    itself isn't changed here; remove the entry and add another for that.
+    `expected_version` is the entry's `version` as the caller last saw it;
+    a mismatch (someone else edited it since) is a 409, as for
+    SubstitutionApplyIn."""
+
+    expected_version: int = Field(ge=1)
+    meal: Meal | None = None
+    quantity_g: float | None = Field(default=None, gt=0)
+    quantity_servings: float | None = Field(default=None, gt=0)
+
+
+class DiaryFindResult(BaseModel):
+    """One food or recipe matching a "Find in diary" search, with when it
+    was last logged so the page can jump to that day."""
+
+    kind: Literal["food", "recipe"]
+    food_id: int | None
+    recipe_id: int | None
+    name: str
+    last_logged: date
+    times_logged: int
+
+
 class DiaryEntryOut(BaseModel):
     id: int
     entry_date: date

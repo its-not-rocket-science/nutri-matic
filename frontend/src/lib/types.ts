@@ -485,6 +485,25 @@ export interface DiaryEntry {
 	version: number;
 }
 
+/** PATCH /api/diary/{id}: amount and/or meal; `expected_version` is the
+ * entry's `version` as last loaded (a mismatch is a 409). */
+export interface DiaryEntryUpdate {
+	expected_version: number;
+	meal?: Meal;
+	quantity_g?: number;
+	quantity_servings?: number;
+}
+
+/** One "Find in diary" match, with the last day it was logged. */
+export interface DiaryFindResult {
+	kind: 'food' | 'recipe';
+	food_id: number | null;
+	recipe_id: number | null;
+	name: string;
+	last_logged: string;
+	times_logged: number;
+}
+
 export interface DiaryEntryCreate {
 	entry_date: string;
 	meal: Meal;
