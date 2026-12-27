@@ -13,6 +13,8 @@ import type {
 	Complement,
 	DiaryEntry,
 	DiaryEntryCreate,
+	DiaryEntryUpdate,
+	DiaryFindResult,
 	DiaryMealTemplate,
 	DiaryMealTemplateDetail,
 	DiarySnapshot,
@@ -369,10 +371,18 @@ export const api = {
 	addDiaryEntry: (entry: DiaryEntryCreate) =>
 		request<DiaryEntry>(withProfile('/api/diary'), { method: 'POST', body: JSON.stringify(entry) }),
 	deleteDiaryEntry: (id: number) => request<void>(withProfile(`/api/diary/${id}`), { method: 'DELETE' }),
-	copyDiaryDay: (sourceDate: string, targetDate: string) =>
-		request<DiaryEntry[]>(withProfile(`/api/diary/copy-day?source_date=${sourceDate}&target_date=${targetDate}`), {
-			method: 'POST'
-		}),
+	updateDiaryEntry: (id: number, body: DiaryEntryUpdate) =>
+		request<DiaryEntry>(withProfile(`/api/diary/${id}`), { method: 'PATCH', body: JSON.stringify(body) }),
+	/** Copies a whole day, or with `meal` just that meal (optionally into
+	 * `targetMeal` on the target day). Additive: nothing is replaced. */
+	copyDiaryDay: (sourceDate: string, targetDate: string, meal?: Meal, targetMeal?: Meal) => {
+		let path = `/api/diary/copy-day?source_date=${sourceDate}&target_date=${targetDate}`;
+		if (meal) path += `&meal=${meal}`;
+		if (targetMeal) path += `&target_meal=${targetMeal}`;
+		return request<DiaryEntry[]>(withProfile(path), { method: 'POST' });
+	},
+	findInDiary: (query: string) =>
+		request<DiaryFindResult[]>(withProfile(`/api/diary/find?q=${encodeURIComponent(query)}`)),
 	getDiaryTrends: (startDate: string, endDate: string, groupBy: TrendGroupBy) =>
 		request<DiaryTrends>(
 			withProfile(`/api/diary/trends?start_date=${startDate}&end_date=${endDate}&group_by=${groupBy}`)

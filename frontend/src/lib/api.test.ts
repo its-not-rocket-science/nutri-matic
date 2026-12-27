@@ -310,6 +310,37 @@ describe('account export and deletion (privacy audit step 6)', () => {
 	});
 });
 
+describe('diary edit, copy-a-meal and find', () => {
+	beforeEach(() => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => ({ ok: true, status: 200, json: async () => [] }))
+		);
+	});
+
+	it('updateDiaryEntry PATCHes the entry with the expected version', async () => {
+		await api.updateDiaryEntry(7, { expected_version: 2, quantity_g: 80, meal: 'lunch' });
+		const [url, options] = (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0];
+		expect(url).toContain('/api/diary/7');
+		expect(options.method).toBe('PATCH');
+		expect(JSON.parse(options.body)).toEqual({ expected_version: 2, quantity_g: 80, meal: 'lunch' });
+	});
+
+	it('copyDiaryDay adds meal and target_meal only when given', async () => {
+		await api.copyDiaryDay('2026-12-01', '2026-12-02');
+		await api.copyDiaryDay('2026-12-01', '2026-12-02', 'dinner', 'lunch');
+		const calls = (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls;
+		expect(calls[0][0]).not.toContain('meal=');
+		expect(calls[1][0]).toContain('&meal=dinner&target_meal=lunch');
+	});
+
+	it('findInDiary url-encodes the query', async () => {
+		await api.findInDiary('100% juice');
+		const url = (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0][0] as string;
+		expect(url).toContain('/api/diary/find?q=100%25%20juice');
+	});
+});
+
 describe('network failures', () => {
 	it('throws NetworkError (not a plain Error) when fetch rejects', async () => {
 		vi.stubGlobal(

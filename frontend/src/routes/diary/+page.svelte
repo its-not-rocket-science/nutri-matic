@@ -13,6 +13,8 @@
 	import { downloadCsv } from '#lib/csv.ts';
 	import { formatCurrency } from '#lib/currency.ts';
 	import type {
+		DiaryEntry,
+		DiaryFindResult,
 		DiaryMealTemplate,
 		DiarySnapshot,
 		DiarySummary,
@@ -61,6 +63,21 @@
 	let copyTargetDate = $state(addDays(toIsoDate(new Date()), 1));
 	let copying = $state(false);
 	let copySuccessMessage: string | null = $state(null);
+
+	let copyMeal: Meal | '' = $state('');
+	let copyTargetMeal: Meal | '' = $state('');
+	let copyingFromPreviousMeal: Meal | null = $state(null);
+
+	let editingEntryId: number | null = $state(null);
+	let editAmount: number | null = $state(null);
+	let editMeal: Meal = $state('breakfast');
+	let savingEdit = $state(false);
+	let editError: string | null = $state(null);
+
+	let findQuery = $state('');
+	let findResults: DiaryFindResult[] | null = $state(null);
+	let finding = $state(false);
+	let findError: string | null = $state(null);
 
 	let quickAdd: QuickAdd | null = $state(null);
 	let quickAddTab: 'recent' | 'frequent' = $state('recent');
@@ -350,11 +367,88 @@
 	async function handleDelete(id: number) {
 		try {
 			await api.deleteDiaryEntry(id);
-			await loadDay();
-			await loadGapSuggestions();
+			await Promise.all([loadDay(), loadGapSuggestions(), loadQuickAdd()]);
 		} catch (e) {
 			error = e instanceof Error ? e.message : String(e);
 		}
+	}
+
+	function startEdit(entry: DiaryEntry) {
+		editingEntryId = entry.id;
+		editAmount = entry.food_id ? entry.quantity_g : entry.quantity_servings;
+		editMeal = entry.meal;
+		editError = null;
+	}
+
+	async function handleSaveEdit(e: SubmitEvent, entry: DiaryEntry) {
+		e.preventDefault();
+		if (editAmount === null || editAmount <= 0) {
+			editError = 'Enter an amount above zero.';
+			return;
+		}
+		savingEdit = true;
+		editError = null;
+		try {
+			await api.updateDiaryEntry(entry.id, {
+				expected_version: entry.version,
+				meal: editMeal,
+				...(entry.food_id ? { quantity_g: editAmount } : { quantity_servings: editAmount })
+			});
+			editingEntryId = null;
+			// quick-add amounts come from the latest entry for each food or
+			// recipe, so an edited amount must reach them too
+			await Promise.all([loadDay(), loadGapSuggestions(), loadQuickAdd()]);
+		} catch (e) {
+			editError = e instanceof Error ? e.message : String(e);
+		} finally {
+			savingEdit = false;
+		}
+	}
+
+	async function handleCopyFromPreviousDay(m: Meal) {
+		error = null;
+		copySuccessMessage = null;
+		copyingFromPreviousMeal = m;
+		try {
+			const previous = addDays(date, -1);
+			const created = await api.copyDiaryDay(previous, date, m);
+			copySuccessMessage =
+				created.length === 0
+					? `Nothing was logged for ${m} on ${previous}.`
+					: `Copied ${created.length} entr${created.length === 1 ? 'y' : 'ies'} from ${previous}'s ${m}.`;
+			if (created.length > 0) {
+				await Promise.all([loadDay(), loadGapSuggestions(), loadQuickAdd()]);
+			}
+		} catch (e) {
+			error = e instanceof Error ? e.message : String(e);
+		} finally {
+			copyingFromPreviousMeal = null;
+		}
+	}
+
+	async function handleFind(e: SubmitEvent) {
+		e.preventDefault();
+		findError = null;
+		if (findQuery.trim().length < 2) {
+			findError = 'Type at least 2 characters.';
+			return;
+		}
+		finding = true;
+		try {
+			findResults = await api.findInDiary(findQuery.trim());
+		} catch (e) {
+			findError = e instanceof Error ? e.message : String(e);
+		} finally {
+			finding = false;
+		}
+	}
+
+	function goToDay(day: string) {
+		date = day;
+		copyTargetDate = addDays(date, 1);
+		loadDay();
+		loadGapSuggestions();
+		loadSnapshot();
 	}
 
 	async function handleCopyDay() {
@@ -362,12 +456,19 @@
 		copySuccessMessage = null;
 		copying = true;
 		try {
-			const created = await api.copyDiaryDay(date, copyTargetDate);
-			copySuccessMessage = `Copied ${created.length} entr${created.length === 1 ? 'y' : 'ies'} to ${copyTargetDate}.`;
+			const created = await api.copyDiaryDay(
+				date,
+				copyTargetDate,
+				copyMeal || undefined,
+				copyMeal ? copyTargetMeal || undefined : undefined
+			);
+			const what = copyMeal ? `${copyMeal} ` : '';
+			const into = copyMeal && copyTargetMeal && copyTargetMeal !== copyMeal ? ` as ${copyTargetMeal}` : '';
+			copySuccessMessage = `Copied ${created.length} ${what}entr${created.length === 1 ? 'y' : 'ies'} to ${copyTargetDate}${into}.`;
 			if (copyTargetDate === date) {
-				await loadDay();
-				await loadGapSuggestions();
+				await Promise.all([loadDay(), loadGapSuggestions()]);
 			}
+			await loadQuickAdd();
 		} catch (e) {
 			error = e instanceof Error ? e.message : String(e);
 		} finally {
@@ -468,18 +569,92 @@
 	<button type="button" onclick={() => shiftDay(1)}>Next &rarr;</button>
 </div>
 
+<form class="find-in-diary no-print" onsubmit={handleFind}>
+	<label>
+		Find in diary
+		<input type="search" placeholder="Food or recipe name" bind:value={findQuery} />
+	</label>
+	<button type="submit" disabled={finding}>{finding ? 'Searching…' : 'Find'}</button>
+	{#if findResults !== null}
+		<button
+			type="button"
+			onclick={() => {
+				findResults = null;
+				findQuery = '';
+			}}>Clear</button
+		>
+	{/if}
+</form>
+{#if findError}
+	<p class="error no-print">{findError}</p>
+{/if}
+{#if findResults !== null}
+	<div class="find-results no-print">
+		{#if findResults.length === 0}
+			<p class="muted">Nothing in your diary matches “{findQuery}”.</p>
+		{:else}
+			<ul class="entries">
+				{#each findResults as r (`${r.kind}-${r.food_id ?? r.recipe_id}`)}
+					<li>
+						<span>{r.name}</span>
+						<span class="muted">
+							{r.kind === 'recipe' ? 'recipe · ' : ''}logged {r.times_logged}
+							{r.times_logged === 1 ? 'time' : 'times'}, last on {r.last_logged}
+						</span>
+						<button type="button" onclick={() => goToDay(r.last_logged)}>Go to {r.last_logged}</button>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+	</div>
+{/if}
+
 <div class="copy-day no-print">
 	<label>
-		Copy this day to
+		Copy
+		<select bind:value={copyMeal} aria-label="What to copy">
+			<option value="">this whole day</option>
+			{#each MEALS as m (m)}
+				<option value={m}>this day's {m}</option>
+			{/each}
+		</select>
+	</label>
+	<label>
+		to
 		<input type="date" bind:value={copyTargetDate} />
 	</label>
-	<button type="button" onclick={handleCopyDay} disabled={copying || !summary || summary.entries.length === 0}>
+	{#if copyMeal}
+		<label>
+			as
+			<select bind:value={copyTargetMeal} aria-label="Meal to copy into">
+				<option value="">{copyMeal}</option>
+				{#each MEALS.filter((x) => x !== copyMeal) as m (m)}
+					<option value={m}>{m}</option>
+				{/each}
+			</select>
+		</label>
+	{/if}
+	<button
+		type="button"
+		onclick={handleCopyDay}
+		disabled={copying ||
+			!summary ||
+			summary.entries.filter((e) => !copyMeal || e.meal === copyMeal).length === 0}
+	>
 		{copying ? 'Copying…' : 'Copy'}
 	</button>
-	{#if copySuccessMessage}
-		<span class="muted">{copySuccessMessage}</span>
-	{/if}
 </div>
+<div class="copy-previous no-print">
+	<span class="muted">Copy from the day before:</span>
+	{#each MEALS as m (m)}
+		<button type="button" onclick={() => handleCopyFromPreviousDay(m)} disabled={copyingFromPreviousMeal !== null}>
+			{copyingFromPreviousMeal === m ? 'Copying…' : m}
+		</button>
+	{/each}
+</div>
+{#if copySuccessMessage}
+	<p class="muted no-print">{copySuccessMessage}</p>
+{/if}
 
 <p class="date-heading">{date}</p>
 
@@ -540,7 +715,36 @@
 								<a href="/recipes/{entry.recipe_id}">{entry.recipe_name}</a>
 								<span class="muted">{entry.quantity_servings} serving(s)</span>
 							{/if}
-							<button type="button" class="no-print" onclick={() => handleDelete(entry.id)}>Remove</button>
+							{#if editingEntryId === entry.id}
+								<form class="edit-entry no-print" onsubmit={(e) => handleSaveEdit(e, entry)}>
+									<label>
+										{entry.food_id ? 'Grams' : 'Servings'}
+										<input
+											type="number"
+											min="0"
+											step="any"
+											required
+											bind:value={editAmount}
+										/>
+									</label>
+									<label>
+										Meal
+										<select bind:value={editMeal}>
+											{#each MEALS as mm (mm)}
+												<option value={mm}>{mm}</option>
+											{/each}
+										</select>
+									</label>
+									<button type="submit" disabled={savingEdit}>{savingEdit ? 'Saving…' : 'Save'}</button>
+									<button type="button" onclick={() => (editingEntryId = null)}>Cancel</button>
+									{#if editError}
+										<span class="error">{editError}</span>
+									{/if}
+								</form>
+							{:else}
+								<button type="button" class="no-print" onclick={() => startEdit(entry)}>Edit</button>
+								<button type="button" class="no-print" onclick={() => handleDelete(entry.id)}>Remove</button>
+							{/if}
 						</li>
 					{/each}
 				</ul>
@@ -934,17 +1138,39 @@
 		gap: 0.75rem;
 		margin-bottom: 1.5rem;
 	}
-	.copy-day {
+	.copy-day,
+	.copy-previous,
+	.find-in-diary {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		gap: 0.75rem;
-		margin-bottom: 1.5rem;
+		margin-bottom: 0.75rem;
 		font-size: 0.9em;
 	}
-	.copy-day label {
+	.copy-previous {
+		margin-bottom: 1.5rem;
+	}
+	.copy-day label,
+	.find-in-diary label,
+	.edit-entry label {
 		display: flex;
 		align-items: center;
 		gap: 0.4rem;
+	}
+	.find-results {
+		margin-bottom: 1.5rem;
+	}
+	.edit-entry {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem;
+		margin-top: 0.4rem;
+		width: 100%;
+	}
+	.edit-entry input[type='number'] {
+		width: 6rem;
 	}
 	.date-heading {
 		display: none;
