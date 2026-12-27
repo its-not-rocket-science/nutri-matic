@@ -133,8 +133,8 @@ docker compose logs --since 10m backend | grep -i -E 'password authentication fa
 ```
 
 Then trigger the deploy workflow by hand (**Actions → Rehearse and Deploy
-Backend → Run workflow**) and confirm the rehearsal's `pg_dump` step still
-succeeds. That proves the rehearsal path end to end. Approve or reject the
+Backend → Run workflow**) and confirm the rehearsal's dump step ("Fetch a
+production dump without personal data") still succeeds. That proves the rehearsal path end to end. Approve or reject the
 production step as you see fit; the rehearsal is what matters here.
 
 ## Step 4 — planned postgres recreate (quiet window, after Step 3 passes)
@@ -168,9 +168,10 @@ you roll back after it, run this step again once the `.env` line is gone.
 
 ## pg_dump in `deploy.yml`'s rehearsal
 
-The rehearsal sends the fixed string
-`cd nutri-matic && docker compose exec -T postgres pg_dump -U nutrimatic -Fc nutrimatic`
-through the forced-command wrapper. It runs **inside the postgres
+The rehearsal sends `rehearsal-dump` through the forced-command wrapper,
+which runs `docker compose exec -T postgres pg_dump -U nutrimatic -Fc
+--exclude-table-data=... nutrimatic` (the personal tables are left out; see
+DEPLOYMENT.md). The dump runs **inside the postgres
 container** and connects over the local Unix socket, not TCP. The official
 `postgres` image's `pg_hba.conf` trusts every connection from inside the
 container: the Unix socket (`local all all trust`) and loopback TCP
@@ -187,8 +188,8 @@ container and use `DATABASE_URL`, so Step 3's checks cover them.
 
 If `local` is **not** `trust` (someone hardened it), the dump will start
 failing after rotation. You'd need to pass the password, e.g.
-`docker compose exec -T -e PGPASSWORD=... postgres pg_dump ...`, which
-changes the exact string the wrapper allows. Per `DEPLOYMENT.md`, install
+`docker compose exec -T -e PGPASSWORD=... postgres pg_dump ...` in the
+wrapper's `rehearsal_dump` function. Per `DEPLOYMENT.md`, install
 the new wrapper on the server **before** merging the workflow change. Keep
 the secret in the server's `.env`, never in the workflow.
 
