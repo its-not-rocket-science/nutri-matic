@@ -367,8 +367,7 @@
 	async function handleDelete(id: number) {
 		try {
 			await api.deleteDiaryEntry(id);
-			await loadDay();
-			await loadGapSuggestions();
+			await Promise.all([loadDay(), loadGapSuggestions(), loadQuickAdd()]);
 		} catch (e) {
 			error = e instanceof Error ? e.message : String(e);
 		}
@@ -396,8 +395,9 @@
 				...(entry.food_id ? { quantity_g: editAmount } : { quantity_servings: editAmount })
 			});
 			editingEntryId = null;
-			await loadDay();
-			await loadGapSuggestions();
+			// quick-add amounts come from the latest entry for each food or
+			// recipe, so an edited amount must reach them too
+			await Promise.all([loadDay(), loadGapSuggestions(), loadQuickAdd()]);
 		} catch (e) {
 			editError = e instanceof Error ? e.message : String(e);
 		} finally {
@@ -417,8 +417,7 @@
 					? `Nothing was logged for ${m} on ${previous}.`
 					: `Copied ${created.length} entr${created.length === 1 ? 'y' : 'ies'} from ${previous}'s ${m}.`;
 			if (created.length > 0) {
-				await loadDay();
-				await loadGapSuggestions();
+				await Promise.all([loadDay(), loadGapSuggestions(), loadQuickAdd()]);
 			}
 		} catch (e) {
 			error = e instanceof Error ? e.message : String(e);
@@ -467,9 +466,9 @@
 			const into = copyMeal && copyTargetMeal && copyTargetMeal !== copyMeal ? ` as ${copyTargetMeal}` : '';
 			copySuccessMessage = `Copied ${created.length} ${what}entr${created.length === 1 ? 'y' : 'ies'} to ${copyTargetDate}${into}.`;
 			if (copyTargetDate === date) {
-				await loadDay();
-				await loadGapSuggestions();
+				await Promise.all([loadDay(), loadGapSuggestions()]);
 			}
+			await loadQuickAdd();
 		} catch (e) {
 			error = e instanceof Error ? e.message : String(e);
 		} finally {
@@ -723,7 +722,7 @@
 										<input
 											type="number"
 											min="0"
-											step={entry.food_id ? '1' : '0.25'}
+											step="any"
 											required
 											bind:value={editAmount}
 										/>
