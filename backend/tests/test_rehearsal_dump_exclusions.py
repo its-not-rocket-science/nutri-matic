@@ -114,7 +114,13 @@ def test_rehearsal_dump_runs_pg_dump_without_personal_rows(fake_docker):
 
 def test_wrapper_rejects_variations_of_the_command(fake_docker):
     bin_dir, app_dir, record = fake_docker
-    for command in ("rehearsal-dump; echo injected", "rehearsal-dump --table=users", "pg_dump nutrimatic"):
+    for command in (
+        "rehearsal-dump; echo injected",
+        "rehearsal-dump --table=users",
+        "pg_dump nutrimatic",
+        # the old full dump, personal data included, is no longer allowed
+        "cd nutri-matic && docker compose exec -T postgres pg_dump -U nutrimatic -Fc nutrimatic",
+    ):
         result = _run_wrapper(command, bin_dir, app_dir)
         assert result.returncode != 0, command
         assert "Rejected" in result.stderr

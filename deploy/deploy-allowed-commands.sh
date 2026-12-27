@@ -108,14 +108,6 @@ case "$CMD" in
     log "rehearsal-dump"
     rehearsal_dump
     ;;
-  # Full dump, personal data included. Kept only so a deploy run started
-  # before this wrapper and deploy.yml switched to rehearsal-dump still
-  # works (DEPLOYMENT.md, "Rolling out a wrapper change"). Remove it in a
-  # follow-up once a deploy has used rehearsal-dump.
-  "cd nutri-matic && docker compose exec -T postgres pg_dump -U nutrimatic -Fc nutrimatic")
-    log "pg_dump (full, deprecated)"
-    run_in_app docker compose exec -T postgres pg_dump -U nutrimatic -Fc nutrimatic
-    ;;
   "cd nutri-matic && docker compose exec -T backend alembic current")
     run_in_app docker compose exec -T backend alembic current
     ;;
