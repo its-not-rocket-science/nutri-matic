@@ -237,6 +237,13 @@ export const api = {
 	getAccount: () => request<User>('/api/account'),
 	updateAccount: (body: AccountUpdate) =>
 		request<User>('/api/account', { method: 'PUT', body: JSON.stringify(body) }),
+	/** Everything stored about the account, as parsed JSON — the caller
+	 * turns it into a file download (see profile page). */
+	exportAccount: () => request<Record<string, unknown>>('/api/account/export'),
+	/** Permanently deletes the account; the server asks for the password
+	 * again. Resolves with no body (204). */
+	deleteAccount: (password: string) =>
+		request<void>('/api/account/delete', { method: 'POST', body: JSON.stringify({ password }) }),
 
 	listProfiles: () => request<Profile[]>('/api/profiles'),
 	createProfile: (profile: ProfileCreate) =>

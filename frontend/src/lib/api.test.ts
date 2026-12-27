@@ -254,6 +254,36 @@ describe('api medical acknowledgement (hardening prompt 5)', () => {
 	});
 });
 
+describe('account export and deletion (privacy audit step 6)', () => {
+	beforeEach(() => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => ({ ok: true, status: 204, json: async () => ({}) }))
+		);
+	});
+
+	it('exportAccount GETs the export endpoint', async () => {
+		(fetch as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+			ok: true,
+			status: 200,
+			json: async () => ({ format_version: 1 })
+		});
+		const data = await api.exportAccount();
+		const [url, options] = (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0];
+		expect(url).toContain('/api/account/export');
+		expect(options.method).toBeUndefined();
+		expect(data).toEqual({ format_version: 1 });
+	});
+
+	it('deleteAccount POSTs the password in the body, never the URL', async () => {
+		await api.deleteAccount('secret-pass');
+		const [url, options] = (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0];
+		expect(url).toMatch(/\/api\/account\/delete$/);
+		expect(options.method).toBe('POST');
+		expect(JSON.parse(options.body)).toEqual({ password: 'secret-pass' });
+	});
+});
+
 describe('network failures', () => {
 	it('throws NetworkError (not a plain Error) when fetch rejects', async () => {
 		vi.stubGlobal(
