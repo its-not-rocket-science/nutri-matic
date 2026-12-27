@@ -413,6 +413,12 @@ class AccountUpdate(BaseModel):
     currency: str | None = None
 
 
+class AccountDeleteRequest(BaseModel):
+    """The account's current password, asked for again before deletion."""
+
+    password: str
+
+
 class ProfileOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int

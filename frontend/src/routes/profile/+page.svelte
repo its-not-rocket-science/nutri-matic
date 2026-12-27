@@ -12,6 +12,13 @@
 	let accountError: string | null = $state(null);
 	let savingAccount = $state(false);
 
+	let exporting = $state(false);
+	let exportError: string | null = $state(null);
+	let showDelete = $state(false);
+	let deletePassword = $state('');
+	let deletingAccount = $state(false);
+	let deleteError: string | null = $state(null);
+
 	let profiles: Profile[] = $state([]);
 	let selectedId: number | null = $state(null);
 	const selected = $derived(profiles.find((p) => p.id === selectedId) ?? null);
@@ -147,6 +154,43 @@
 			accountError = e instanceof Error ? e.message : String(e);
 		} finally {
 			savingAccount = false;
+		}
+	}
+
+	async function handleExport() {
+		exportError = null;
+		exporting = true;
+		try {
+			const data = await api.exportAccount();
+			const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+			const url = URL.createObjectURL(blob);
+			const link = document.createElement('a');
+			link.href = url;
+			link.download = `nutri-matic-export-${new Date().toISOString().slice(0, 10)}.json`;
+			document.body.appendChild(link);
+			link.click();
+			link.remove();
+			URL.revokeObjectURL(url);
+		} catch (e) {
+			exportError = e instanceof Error ? e.message : String(e);
+		} finally {
+			exporting = false;
+		}
+	}
+
+	async function handleDeleteAccount(e: SubmitEvent) {
+		e.preventDefault();
+		deleteError = null;
+		deletingAccount = true;
+		try {
+			await api.deleteAccount(deletePassword);
+			deletePassword = '';
+			auth.logout();
+			await goto('/');
+		} catch (e) {
+			deleteError = e instanceof Error ? e.message : String(e);
+		} finally {
+			deletingAccount = false;
 		}
 	}
 
@@ -387,6 +431,70 @@
 			{savingAccount ? 'Saving…' : 'Save currency'}
 		</button>
 	</form>
+
+	<section class="card data-section">
+		<h2>Your data</h2>
+		<p class="muted">
+			Download a copy of everything stored about your account, as a JSON file: profiles, diary,
+			meal plans, recipes, collections, weight log and settings.
+		</p>
+		{#if exportError}
+			<p class="error">{exportError}</p>
+		{/if}
+		<button type="button" class="btn btn-secondary" onclick={handleExport} disabled={exporting}>
+			{exporting ? 'Preparing…' : 'Download my data'}
+		</button>
+
+		{#if !showDelete}
+			<p class="delete-toggle">
+				<button type="button" class="btn btn-secondary" onclick={() => (showDelete = true)}>
+					Delete my account…
+				</button>
+			</p>
+		{:else}
+			<form class="delete-form" onsubmit={handleDeleteAccount}>
+				<h3>Delete my account</h3>
+				<p>
+					This permanently deletes your account, every household profile, and all your diary,
+					meal plans, recipes, collections and settings. It can't be undone. Download your data
+					first if you want a copy.
+				</p>
+				<p class="muted">
+					If you shared a recipe and someone logged it, their entry keeps its ingredients and
+					amounts but loses the recipe's name.
+				</p>
+				<div class="field">
+					<label for="delete-password">Enter your password to confirm</label>
+					<input
+						id="delete-password"
+						type="password"
+						autocomplete="current-password"
+						required
+						bind:value={deletePassword}
+					/>
+				</div>
+				{#if deleteError}
+					<p class="error">{deleteError}</p>
+				{/if}
+				<div class="form-actions">
+					<button type="submit" class="btn btn-danger" disabled={deletingAccount || !deletePassword}>
+						{deletingAccount ? 'Deleting…' : 'Delete my account permanently'}
+					</button>
+					<button
+						type="button"
+						class="btn btn-secondary"
+						onclick={() => {
+							showDelete = false;
+							deletePassword = '';
+							deleteError = null;
+						}}
+					>
+						Cancel
+					</button>
+				</div>
+			</form>
+		{/if}
+	</section>
 
 	<section class="card profile-switcher">
 		<h2>Household</h2>
@@ -739,6 +847,18 @@
 	.profile-form {
 		max-width: 32rem;
 		margin-bottom: var(--space-5);
+	}
+	.data-section {
+		max-width: 32rem;
+		margin-bottom: var(--space-5);
+	}
+	.delete-toggle {
+		margin-top: var(--space-4);
+	}
+	.delete-form {
+		margin-top: var(--space-4);
+		padding-top: var(--space-4);
+		border-top: 1px solid var(--color-border);
 	}
 	.profile-switcher {
 		max-width: 40rem;

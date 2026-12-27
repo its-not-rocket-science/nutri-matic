@@ -319,6 +319,15 @@ def _delete_batch(db: Session, user_ids: list[int]) -> dict[str, int]:
     return {k: v for k, v in counts.items() if v}
 
 
+def delete_users_and_dependent_rows(db: Session, user_ids: list[int]) -> dict[str, int]:
+    """The same deletion, for self-service account deletion
+    (account_lifecycle.py), so the two can't drift apart. Caller commits.
+    Any other user's diary/meal-plan/template rows that log one of these
+    users' recipes are still deleted here: account_lifecycle converts
+    them to ingredient rows first, so by then none remain."""
+    return _delete_batch(db, user_ids)
+
+
 def purge_expired_demo_accounts(
     db: Session,
     *,
