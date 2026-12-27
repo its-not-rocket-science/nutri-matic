@@ -145,11 +145,17 @@ jobs:
 
       # Secrets used here (add under Settings > Secrets and variables > Actions,
       # scoped to this repo — NOT stored in this file):
-      #   PROD_SSH_KEY   — private key for a deploy-only user on the server,
-      #                    ideally restricted (see notes below) to running the
-      #                    pg_dump command and nothing else.
+      #   PROD_SSH_KEY   — private key locked to the server's forced-command
+      #                    wrapper (deploy/deploy-allowed-commands.sh).
       #   PROD_SSH_HOST  — e.g. root@138.199.160.26 (or a dedicated non-root user)
-      - name: Fetch a fresh production dump over SSH
+      #
+      # Privacy audit step 10: `rehearsal-dump` is the production schema with
+      # all non-personal data (the food catalogue, canonical foods and so
+      # on), but no rows from any table tied to a user account. The list
+      # lives in the wrapper, guarded by backend/tests/
+      # test_rehearsal_dump_exclusions.py. Migrations that change data in
+      # user tables therefore run here against empty tables.
+      - name: Fetch a production dump without personal data over SSH
         env:
           SSH_KEY: ${{ secrets.PROD_SSH_KEY }}
           SSH_HOST: ${{ secrets.PROD_SSH_HOST }}
@@ -158,8 +164,7 @@ jobs:
           echo "$SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
           ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new "$SSH_HOST" \
-            "cd nutri-matic && docker compose exec -T postgres pg_dump -U nutrimatic -Fc nutrimatic" \
-            > rehearsal.dump
+            "rehearsal-dump" > rehearsal.dump
 
       - name: Restore into the rehearsal database
         run: |

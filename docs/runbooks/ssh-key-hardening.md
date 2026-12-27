@@ -27,7 +27,7 @@ From the Prompt C repo-health report (2026-11-11):
 
 | Workflow / job | Environment today | Command sent | Approval today |
 |---|---|---|---|
-| `deploy.yml` → `rehearse-migration` | none | `cd nutri-matic && docker compose exec -T postgres pg_dump -U nutrimatic -Fc nutrimatic` | none (runs after CI on `main`) |
+| `deploy.yml` → `rehearse-migration` | none | `rehearsal-dump` (production schema and catalogue, no personal rows; see DEPLOYMENT.md). Until 2026-12, the full `pg_dump` string | none (runs after CI on `main`) |
 | `deploy.yml` → `deploy` (step 1) | `production` | `deploy <40-hex-sha>` | required reviewer |
 | `deploy.yml` → `deploy` (step 2) | `production` | `cd nutri-matic && docker compose exec -T backend alembic current` | required reviewer |
 | `migrate-profiles.yml` | `production` | `... python -m app.migrate_profiles` / `--dry-run` | required reviewer |
@@ -49,7 +49,7 @@ must therefore be either repo-wide or a Production-environment secret.
 | Purpose | Unattended jobs that must not wait for a click | Anything that changes or inspects production code/schema under a human approval |
 | GitHub location | Secret `PROD_SSH_KEY_ROUTINE` in a **new environment `prod-routine`**: deployment branches = `main` only, **no required reviewers** | Secret `PROD_SSH_KEY_DEPLOY` in the existing **`Production`** environment (required reviewer, `main` only) |
 | Wrapper mode | `routine` | `deploy` |
-| Allowed commands | the exact `pg_dump` string; `demo_purge purge`; `demo_purge purge --apply` | `deploy <40-hex-sha>`; the exact `alembic current` string; `migrate_profiles --dry-run`; `migrate_profiles` |
+| Allowed commands | `rehearsal-dump`; `demo_purge purge`; `demo_purge purge --apply` | `deploy <40-hex-sha>`; the exact `alembic current` string; `migrate_profiles --dry-run`; `migrate_profiles` |
 | Used by | `deploy.yml` → `rehearse-migration`; `demo-purge.yml` | `deploy.yml` → `deploy`; `migrate-profiles.yml` |
 
 This differs from the brief in two ways, both forced by the one-environment

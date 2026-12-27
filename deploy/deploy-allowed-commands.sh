@@ -33,6 +33,53 @@ run_in_app() {
   "$@"
 }
 
+# Tables whose rows belong to, or are tied to, a user account (privacy
+# audit step 10). `rehearsal-dump` keeps their structure but none of their
+# rows, so the copy deploy.yml restores on a GitHub-hosted runner carries no
+# personal data. A table referencing any of these is tied too, so the dump
+# never holds a row pointing at an excluded one. backend/tests/
+# test_rehearsal_dump_exclusions.py fails if this list falls out of step
+# with the models: add a new user-linked table here, then re-install.
+PERSONAL_TABLES=(
+  users
+  profiles
+  profile_goals
+  medical_recommendation_acknowledgements
+  dietary_constraints
+  diary_entries
+  diary_snapshots
+  diary_meal_templates
+  diary_meal_template_items
+  meal_plan_entries
+  meal_plan_templates
+  meal_plan_template_entries
+  weight_logs
+  food_prices
+  saved_filter_presets
+  recipes
+  recipe_ingredients
+  recipe_ingredient_provenance
+  recipe_shares
+  recipe_ratings
+  recipe_comments
+  recipe_tags
+  robustness_results
+  collections
+  collection_recipes
+  api_keys
+  clinician_client_links
+  clinician_notes
+)
+
+rehearsal_dump() {
+  local args=()
+  local table
+  for table in "${PERSONAL_TABLES[@]}"; do
+    args+=("--exclude-table-data=public.${table}")
+  done
+  run_in_app docker compose exec -T postgres pg_dump -U nutrimatic -Fc "${args[@]}" nutrimatic
+}
+
 deploy() {
   local sha="$1"
   set -e
@@ -57,8 +104,16 @@ deploy() {
 }
 
 case "$CMD" in
+  rehearsal-dump)
+    log "rehearsal-dump"
+    rehearsal_dump
+    ;;
+  # Full dump, personal data included. Kept only so a deploy run started
+  # before this wrapper and deploy.yml switched to rehearsal-dump still
+  # works (DEPLOYMENT.md, "Rolling out a wrapper change"). Remove it in a
+  # follow-up once a deploy has used rehearsal-dump.
   "cd nutri-matic && docker compose exec -T postgres pg_dump -U nutrimatic -Fc nutrimatic")
-    log "pg_dump"
+    log "pg_dump (full, deprecated)"
     run_in_app docker compose exec -T postgres pg_dump -U nutrimatic -Fc nutrimatic
     ;;
   "cd nutri-matic && docker compose exec -T backend alembic current")

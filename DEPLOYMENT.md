@@ -418,9 +418,9 @@ The GitHub Actions deploy key (`PROD_SSH_KEY`) is locked to a forced command in
 The script's source of truth is `deploy/deploy-allowed-commands.sh` in this
 repo; copy it to the server (mode `0700`, owner root) whenever it changes.
 
-It accepts only fixed actions (the exact `pg_dump`, `alembic current`,
-`migrate_profiles` and `demo_purge` strings the workflows send) and
-`deploy <40-hex-sha>`. A deploy must be a commit already on `origin/main`.
+It accepts only fixed actions (`rehearsal-dump`, and the exact
+`alembic current`, `migrate_profiles` and `demo_purge` strings the workflows
+send) and `deploy <40-hex-sha>`. A deploy must be a commit already on `origin/main`.
 There is no `eval`, so a compromised workflow cannot run arbitrary commands as
 root. Rejections are logged to syslog under the `deploy-wrapper` tag
 (`journalctl -t deploy-wrapper`).
@@ -436,6 +436,31 @@ After merging, re-install it (copy it to `/root/deploy-allowed-commands.sh`,
 mode `0700`, owner root). The merge's own production deploy runs whichever
 copy is installed when it is approved, so re-install before approving that
 deploy if it should use the new behaviour.
+
+### The rehearsal's database copy has no personal data
+
+The `rehearse-migration` job restores a copy of the production database on a
+GitHub-hosted runner, so it can run the new migrations against production's
+real schema before anything touches the server. Since privacy audit step 10,
+it sends `rehearsal-dump`. The wrapper runs `pg_dump` with
+`--exclude-table-data` for every table listed in its `PERSONAL_TABLES`: the
+`users` table and every table that refers to it, directly or through another
+listed table (profiles, diaries, recipes, clinician links, API keys and so
+on). The copy keeps the structure of every table, plus the food catalogue,
+canonical foods and import records, but no rows from any of those tables.
+
+- **Keeping the list complete:** `backend/tests/test_rehearsal_dump_exclusions.py`
+  works out the user-linked tables from the models' foreign keys and fails if
+  `PERSONAL_TABLES` differs. A new table that refers to a user therefore fails
+  CI until it is added to the list. After adding it, re-install the wrapper.
+- **What the rehearsal no longer checks:** a migration that changes data in a
+  user table (a backfill, a dedupe, a new `NOT NULL` column without a default)
+  runs here against empty tables, so a failure that depends on real rows is
+  only caught by the migration tests in CI or on the server itself. Test such
+  migrations against realistic rows in `backend/tests/test_migrations.py`.
+- **The old full-dump command:** the wrapper still accepts the old exact
+  `pg_dump` string, so a deploy run that started before the switch still
+  works. Remove it in a follow-up once a deploy has used `rehearsal-dump`.
 
 ### What a deploy restarts
 
