@@ -98,6 +98,11 @@ class User(Base):
     is_demo: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
+    # Carried in every access token as `sv` (see auth.create_access_token).
+    # Changing the password or "sign out other devices" increments it,
+    # which ends every session holding an older token.
+    session_version: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+
 
 class Profile(Base):
     """One individual under an account — see routers/profiles.py. The

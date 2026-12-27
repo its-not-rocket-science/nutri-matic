@@ -275,6 +275,32 @@ describe('account export and deletion (privacy audit step 6)', () => {
 		expect(data).toEqual({ format_version: 1 });
 	});
 
+	it('changePassword POSTs both passwords in the body', async () => {
+		(fetch as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+			ok: true,
+			status: 200,
+			json: async () => ({ access_token: 'fresh' })
+		});
+		const res = await api.changePassword('old-pass', 'new-pass-123');
+		const [url, options] = (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0];
+		expect(url).toMatch(/\/api\/account\/password$/);
+		expect(options.method).toBe('POST');
+		expect(JSON.parse(options.body)).toEqual({ current_password: 'old-pass', new_password: 'new-pass-123' });
+		expect(res.access_token).toBe('fresh');
+	});
+
+	it('signOutOtherSessions POSTs to its endpoint', async () => {
+		(fetch as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+			ok: true,
+			status: 200,
+			json: async () => ({ access_token: 'fresh' })
+		});
+		await api.signOutOtherSessions();
+		const [url, options] = (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0];
+		expect(url).toMatch(/\/api\/account\/sign-out-other-sessions$/);
+		expect(options.method).toBe('POST');
+	});
+
 	it('deleteAccount POSTs the password in the body, never the URL', async () => {
 		await api.deleteAccount('secret-pass');
 		const [url, options] = (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0];

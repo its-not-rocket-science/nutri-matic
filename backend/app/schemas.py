@@ -413,6 +413,11 @@ class AccountUpdate(BaseModel):
     currency: str | None = None
 
 
+class PasswordChangeRequest(BaseModel):
+    current_password: str
+    new_password: str = Field(min_length=8)
+
+
 class AccountDeleteRequest(BaseModel):
     """The account's current password, asked for again before deletion."""
 
