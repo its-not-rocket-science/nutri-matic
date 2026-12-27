@@ -457,6 +457,47 @@ def test_quick_add_after_recipe_deleted_offers_its_ingredients(client):
     assert [(i["food_id"], i["recipe_id"]) for i in res["frequent"]] == [(1, None)]
 
 
+def test_quick_add_leaves_out_a_recipe_that_was_unshared(client):
+    """A shared recipe that was later unshared stays in old diary entries,
+    but quick-add must not offer it: logging it again would be refused."""
+    owner = register_and_token(client, "owner@example.com")
+    friend = register_and_token(client, "friend@example.com")
+    recipe = client.post(
+        "/api/recipes",
+        json={"name": "shared recipe", "servings": 1, "ingredients": [{"food_id": 1, "quantity_g": 100}]},
+        headers=auth_headers(owner),
+    ).json()
+    share = client.post(
+        f"/api/recipes/{recipe['id']}/shares", json={"email": "friend@example.com"}, headers=auth_headers(owner)
+    ).json()
+    client.post(
+        "/api/diary",
+        json={"entry_date": "2026-07-01", "meal": "lunch", "recipe_id": recipe["id"], "quantity_servings": 1},
+        headers=auth_headers(friend),
+    )
+    client.post(
+        "/api/diary",
+        json={"entry_date": "2026-07-01", "meal": "lunch", "food_id": 2, "quantity_g": 150},
+        headers=auth_headers(friend),
+    )
+    shared = client.get("/api/diary/quick-add", headers=auth_headers(friend)).json()
+    assert {i["recipe_id"] for i in shared["recent"]} == {recipe["id"], None}
+
+    assert client.delete(
+        f"/api/recipes/{recipe['id']}/shares/{share['id']}", headers=auth_headers(owner)
+    ).status_code == 204
+    after = client.get("/api/diary/quick-add", headers=auth_headers(friend)).json()
+    assert [(i["food_id"], i["recipe_id"]) for i in after["recent"]] == [(2, None)]
+    assert [(i["food_id"], i["recipe_id"]) for i in after["frequent"]] == [(2, None)]
+    # and that is right: logging it again is refused
+    refused = client.post(
+        "/api/diary",
+        json={"entry_date": "2026-07-02", "meal": "lunch", "recipe_id": recipe["id"], "quantity_servings": 1},
+        headers=auth_headers(friend),
+    )
+    assert refused.status_code == 422
+
+
 def test_copy_day_duplicates_all_meals(client):
     token = register_and_token(client, "a@example.com")
     client.post(

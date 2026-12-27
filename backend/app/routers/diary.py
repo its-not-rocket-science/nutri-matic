@@ -807,7 +807,12 @@ def get_meal_optimization(
 
 
 @router.get("/quick-add", response_model=schemas.QuickAddOut)
-def get_quick_add(limit: int = 10, profile: Profile = Depends(get_owned_profile), db: Session = Depends(get_db)):
+def get_quick_add(
+    limit: int = 10,
+    current_user: User = Depends(get_current_user),
+    profile: Profile = Depends(get_owned_profile),
+    db: Session = Depends(get_db),
+):
     # Unbounded over a long-lived account this would scan the profile's entire
     # logging history on every call; recent/frequent groupings only need a
     # bounded recent window, so cap it rather than loading every entry ever.
@@ -830,13 +835,19 @@ def get_quick_add(limit: int = 10, profile: Profile = Depends(get_owned_profile)
     food_ids = {obj_id for kind, obj_id in groups if kind == "food"}
     recipe_ids = {obj_id for kind, obj_id in groups if kind == "recipe"}
     foods_by_id = {f.id: f for f in db.query(Food).filter(Food.id.in_(food_ids)).all()}
-    recipes_by_id = {r.id: r for r in db.query(Recipe).filter(Recipe.id.in_(recipe_ids)).all()}
+    # Only recipes this account can still log: a recipe someone shared and
+    # later unshared stays in old diary entries, but offering it here would
+    # fail when tapped (POST /api/diary checks the same visibility rule).
+    # A missing recipe shouldn't occur at all (deleting one turns its entries
+    # into its ingredients, recipe_references.py), but is skipped the same way.
+    recipes_by_id = {
+        r.id: r
+        for r in db.query(Recipe).filter(Recipe.id.in_(recipe_ids)).all()
+        if is_recipe_visible(r, current_user, db)
+    }
 
     items: list[schemas.QuickAddItemOut] = []
     for (kind, obj_id), group in groups.items():
-        # defensive: deleting a recipe turns its entries into its ingredients
-        # (recipe_references.py), so a missing recipe shouldn't occur; skip
-        # one rather than surface a quick-add entry that would 422 when applied.
         if kind == "recipe" and obj_id not in recipes_by_id:
             continue
         entry = group["last_entry"]
