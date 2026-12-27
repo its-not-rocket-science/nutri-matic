@@ -458,9 +458,10 @@ canonical foods and import records, but no rows from any of those tables.
   runs here against empty tables, so a failure that depends on real rows is
   only caught by the migration tests in CI or on the server itself. Test such
   migrations against realistic rows in `backend/tests/test_migrations.py`.
-- **The old full-dump command:** the wrapper still accepts the old exact
-  `pg_dump` string, so a deploy run that started before the switch still
-  works. Remove it in a follow-up once a deploy has used `rehearsal-dump`.
+- **No full dump:** the wrapper no longer accepts the old full `pg_dump`
+  command, so the deploy key cannot export personal data at all. A full
+  dump for a backup is taken on the server by someone with root access,
+  as in `docs/runbooks/rotate-db-password.md`.
 
 ### What a deploy restarts
 
