@@ -230,7 +230,12 @@
 	});
 
 	async function handleDelete() {
-		if (!confirm(`Delete "${recipe?.name}"?`)) return;
+		if (
+			!confirm(
+				`Delete "${recipe?.name}"?\n\nDiary and meal-plan entries that used it, including anyone it was shared with, keep their nutrition as its ingredients but lose the recipe name.`
+			)
+		)
+			return;
 		deleting = true;
 		try {
 			await api.deleteRecipe(recipeId);

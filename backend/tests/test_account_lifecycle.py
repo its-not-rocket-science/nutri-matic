@@ -295,8 +295,10 @@ def test_locks_are_taken_before_any_reference_is_read(db, monkeypatch):
     monkeypatch.setattr(lifecycle, "_lock_user_query", lambda *a: order.append("user") or real_user(*a))
     monkeypatch.setattr(lifecycle, "_lock_owned_recipes_query",
                         lambda *a: order.append("recipes") or real_recipes(*a))
-    original_convert = lifecycle._convert_rows
-    monkeypatch.setattr(lifecycle, "_convert_rows", lambda *a: order.append("scan") or original_convert(*a))
+    import app.recipe_references as references
+
+    original_convert = references._convert_rows
+    monkeypatch.setattr(references, "_convert_rows", lambda *a: order.append("scan") or original_convert(*a))
     recipe = Recipe(user_id=user.id, name="Porridge", servings=1)
     db.add(recipe)
     db.commit()
