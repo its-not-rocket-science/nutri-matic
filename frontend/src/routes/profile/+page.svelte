@@ -6,7 +6,14 @@
 	import { auth } from '#lib/auth.svelte.ts';
 	import { browserDefaultCurrency, CURRENCY_OPTIONS } from '#lib/currency.ts';
 	import { GOAL_OPTIONS, type Goal } from '#lib/goals.ts';
-	import type { Condition, DietaryConstraint, DietaryVocabulary, Profile, ProfileUpdate } from '#lib/types.ts';
+	import type {
+		Condition,
+		DietaryConstraint,
+		DietaryVocabulary,
+		MedicalAcknowledgement,
+		Profile,
+		ProfileUpdate
+	} from '#lib/types.ts';
 
 	let currency: string | null = $state(null);
 	let accountError: string | null = $state(null);
@@ -68,6 +75,11 @@
 	let vocabulary: DietaryVocabulary | null = $state(null);
 	let constraints: DietaryConstraint[] = $state([]);
 	let constraintsError: string | null = $state(null);
+	// The active "I understand, show general suggestions anyway"
+	// confirmation for the selected profile, given from the suggestions
+	// panel (ImproveThis.svelte). Shown here so it can be withdrawn.
+	let medicalAcknowledgement: MedicalAcknowledgement | null = $state(null);
+	let withdrawingAcknowledgement = $state(false);
 
 	const allergies = $derived(constraints.filter((c) => c.category === 'allergy' || c.category === 'intolerance'));
 	const religious = $derived(constraints.filter((c) => c.category === 'religious'));
@@ -115,10 +127,40 @@
 	async function loadConstraints(profileId: number) {
 		constraintsError = null;
 		try {
-			constraints = await api.listDietaryConstraints(profileId);
+			const [list, acknowledgement] = await Promise.all([
+				api.listDietaryConstraints(profileId),
+				api.getMedicalAcknowledgement(profileId)
+			]);
+			// The user may have switched profiles while this was loading;
+			// a late response must not overwrite the newer profile's data.
+			if (selectedId !== profileId) return;
+			constraints = list;
+			medicalAcknowledgement = acknowledgement;
 		} catch (e) {
+			if (selectedId !== profileId) return;
 			constraintsError = e instanceof Error ? e.message : String(e);
 		}
+	}
+
+	async function withdrawMedicalAcknowledgement() {
+		// Withdraw the confirmation that is on screen, for the profile it
+		// belongs to, never whichever profile happens to be selected now.
+		const shown = medicalAcknowledgement;
+		if (shown === null) return;
+		withdrawingAcknowledgement = true;
+		constraintsError = null;
+		try {
+			await api.revokeMedicalAcknowledgement(shown.profile_id);
+			if (selectedId === shown.profile_id) await loadConstraints(shown.profile_id);
+		} catch (e) {
+			constraintsError = e instanceof Error ? e.message : String(e);
+		} finally {
+			withdrawingAcknowledgement = false;
+		}
+	}
+
+	function formatAcknowledgedOn(iso: string): string {
+		return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
 	}
 
 	async function selectProfile(id: number) {
@@ -127,6 +169,9 @@
 		error = null;
 		const profile = profiles.find((p) => p.id === id);
 		if (profile) loadFormFromProfile(profile);
+		// Hide the previous profile's confirmation straight away, so its
+		// withdraw button can't be pressed while this profile loads.
+		medicalAcknowledgement = null;
 		await loadConstraints(id);
 	}
 
@@ -915,6 +960,23 @@
 					{/each}
 				</ul>
 			{/if}
+			{#if medicalAcknowledgement}
+				<div class="medical-acknowledgement">
+					<p>
+						On {formatAcknowledgedOn(medicalAcknowledgement.acknowledged_at)} you confirmed that you understand
+						general suggestions don't take this profile's medical conditions into account, so suggestions are
+						shown anyway. Withdraw this and suggestions stop until you confirm again.
+					</p>
+					<button
+						type="button"
+						class="btn btn-secondary"
+						onclick={withdrawMedicalAcknowledgement}
+						disabled={withdrawingAcknowledgement}
+					>
+						{withdrawingAcknowledgement ? 'Withdrawing…' : 'Withdraw this confirmation'}
+					</button>
+				</div>
+			{/if}
 			<form class="inline-form" onsubmit={addMedical}>
 				<input type="text" bind:value={newMedicalNote} placeholder="e.g. Type 2 diabetes" aria-label="Medical note" />
 				<button type="submit" class="btn btn-secondary" disabled={addingMedical || !newMedicalNote.trim()}>
@@ -1057,6 +1119,15 @@
 	}
 	.constraint-list li:last-child {
 		border-bottom: none;
+	}
+	.medical-acknowledgement {
+		margin: var(--space-3) 0;
+		padding: var(--space-3);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-md, 6px);
+	}
+	.medical-acknowledgement p {
+		margin: 0 0 var(--space-2);
 	}
 	.condition-list {
 		list-style: none;
