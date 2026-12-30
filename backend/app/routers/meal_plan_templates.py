@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from .. import schemas
 from ..auth import get_current_user, get_owned_profile
 from ..database import get_db
+from ..meal_categories import lock_meal_keys
 from ..models import Food, MealPlanEntry, MealPlanTemplate, MealPlanTemplateEntry, Profile, Recipe, User
 from ..recipe_access import is_recipe_visible
 
@@ -29,6 +30,7 @@ def create_template(
     if (body.end_date - body.start_date).days != 6:
         raise HTTPException(status_code=422, detail="A template snapshots exactly one week (start_date to start_date+6)")
 
+    lock_meal_keys(db, profile.user_id)  # the template keeps the entries' meal keys
     source_entries = (
         db.query(MealPlanEntry)
         .filter(
@@ -119,6 +121,7 @@ def apply_template(
     db: Session = Depends(get_db),
 ):
     template = _get_owned_template(template_id, profile, db)
+    lock_meal_keys(db, profile.user_id)  # the new entries keep the template's meal keys
     template_entries = db.query(MealPlanTemplateEntry).filter(MealPlanTemplateEntry.template_id == template.id).all()
 
     created: list[MealPlanEntry] = []

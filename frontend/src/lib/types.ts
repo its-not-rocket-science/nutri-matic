@@ -469,7 +469,19 @@ export interface CollectionDetail {
 	recipes: Recipe[];
 }
 
-export type Meal = 'breakfast' | 'lunch' | 'dinner' | 'snack';
+export type BuiltinMeal = 'breakfast' | 'lunch' | 'dinner' | 'snack';
+/** A built-in meal key, or one of the account's custom meals ("custom-<id>"). */
+export type Meal = BuiltinMeal | `custom-${number}`;
+
+/** GET /api/meal-categories: every meal on the account, in display order. */
+export interface MealCategory {
+	key: Meal;
+	name: string;
+	/** the built-in meal this one behaves like for suggestions */
+	base_meal: BuiltinMeal;
+	builtin: boolean;
+	id: number | null;
+}
 
 export interface DiaryEntry {
 	id: number;

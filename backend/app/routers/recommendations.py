@@ -22,6 +22,7 @@ from ..auth import get_current_user, get_owned_profile
 from ..database import get_db
 from ..dietary_filter import filter_excluded_recipes
 from ..entry_mutation import EntryConflict, commit_entry_mutation
+from ..meal_categories import require_meal
 from ..models import DiaryEntry, Food, FoodNutrient, MealPlanEntry, Profile, Recipe, RecipeIngredient, User
 from ..nutrient_targets import AnalysisPeriod
 from ..recipe_access import get_visible_recipe
@@ -103,7 +104,9 @@ def _quality_summary_out(summary: RecipeQualitySummary) -> schemas.RecipeQuality
 
 
 Source = Literal["diary", "meal_plan"]
-MealParam = Literal["breakfast", "lunch", "dinner", "snack"]
+# A built-in or custom meal key; a custom meal is filtered by its own key
+# but scored as the built-in meal it behaves like (its base_meal).
+MealParam = schemas.Meal
 
 # Hardening prompt 2's own worked suggestions, applied consistently across
 # every endpoint below via FastAPI's Query(...) constraints — rejected
@@ -238,6 +241,7 @@ def get_ingredient_suggestions(
         if meal is not None:
             raise HTTPException(status_code=422, detail="meal is not compatible with a multi-day range")
         validate_date_range(start_date, end_date)
+    meal_type = require_meal(db, profile.user_id, meal) if meal is not None else None
     priority_keys = parse_priority_nutrients(priority_nutrients)
 
     # --- only now does any database work start ---
@@ -306,7 +310,7 @@ def get_ingredient_suggestions(
     result = suggest_ingredients(
         db, profile, items, nutrients_by_food_id, period,
         max_additional_energy=max_additional_energy, max_suggestions=max_suggestions,
-        priority_nutrient_keys=priority_keys, meal_type=meal, day_count=day_count,
+        priority_nutrient_keys=priority_keys, meal_type=meal_type, day_count=day_count,
         already_consumed_by_key=already_consumed_by_key,
     )
 

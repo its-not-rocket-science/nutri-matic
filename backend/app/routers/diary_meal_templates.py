@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from .. import schemas
 from ..auth import get_current_user, get_owned_profile
 from ..database import get_db
+from ..meal_categories import require_meal
 from ..models import DiaryEntry, DiaryMealTemplate, DiaryMealTemplateItem, Food, Profile, Recipe, User
 from ..recipe_access import is_recipe_visible
 from ..schemas import Meal
@@ -116,6 +117,7 @@ def apply_template(
     db: Session = Depends(get_db),
 ):
     template = _get_owned_template(template_id, profile, db)
+    require_meal(db, profile.user_id, meal)
     items = db.query(DiaryMealTemplateItem).filter(DiaryMealTemplateItem.template_id == template.id).all()
 
     created: list[DiaryEntry] = []

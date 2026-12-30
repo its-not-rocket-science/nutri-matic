@@ -103,6 +103,11 @@ class User(Base):
     # which ends every session holding an older token.
     session_version: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
 
+    # The account's custom meal categories and the order every meal is
+    # shown in, shared by all its profiles. Null means the four built-in
+    # meals in their usual order. Shape and rules: meal_categories.py.
+    meal_settings: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+
 
 class Profile(Base):
     """One individual under an account — see routers/profiles.py. The

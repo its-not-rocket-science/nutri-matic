@@ -19,6 +19,7 @@ from .routers import (
     food_prices,
     foods,
     health,
+    meal_categories,
     meal_plan,
     meal_plan_templates,
     phytate,
@@ -173,3 +174,4 @@ app.include_router(clinician.router)
 app.include_router(recommendations.router)
 app.include_router(health.router)
 app.include_router(evidence.router)
+app.include_router(meal_categories.router)

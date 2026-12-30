@@ -12,6 +12,7 @@
 	import RecipeSearchInput from '#lib/components/RecipeSearchInput.svelte';
 	import { downloadCsv } from '#lib/csv.ts';
 	import { formatCurrency } from '#lib/currency.ts';
+	import { mealCategories } from '#lib/mealCategories.svelte.ts';
 	import type {
 		DiaryEntry,
 		DiaryFindResult,
@@ -154,7 +155,15 @@
 			await goto('/login');
 			return;
 		}
-		await Promise.all([loadDay(), loadTemplates(), loadQuickAdd(), loadGapSuggestions(), loadSnapshot()]);
+		await Promise.all([
+			loadDay(),
+			loadTemplates(),
+			loadQuickAdd(),
+			loadGapSuggestions(),
+			loadSnapshot(),
+			// the account's own meals and their order; the built-ins show until it loads
+			mealCategories.load().catch(() => {})
+		]);
 	});
 
 	function shiftDay(days: number) {
@@ -414,8 +423,8 @@
 			const created = await api.copyDiaryDay(previous, date, m);
 			copySuccessMessage =
 				created.length === 0
-					? `Nothing was logged for ${m} on ${previous}.`
-					: `Copied ${created.length} entr${created.length === 1 ? 'y' : 'ies'} from ${previous}'s ${m}.`;
+					? `Nothing was logged for ${mealCategories.phrase(m)} on ${previous}.`
+					: `Copied ${created.length} entr${created.length === 1 ? 'y' : 'ies'} from ${previous}'s ${mealCategories.phrase(m)}.`;
 			if (created.length > 0) {
 				await Promise.all([loadDay(), loadGapSuggestions(), loadQuickAdd()]);
 			}
@@ -528,14 +537,20 @@
 		}
 	}
 
-	const MEALS: Meal[] = ['breakfast', 'lunch', 'dinner', 'snack'];
+	// The account's meals in its chosen order. A meal key found on an entry
+	// but no longer defined (should not happen) is still shown, at the end.
+	const MEALS: Meal[] = $derived(mealCategories.keys);
+	function displayMeals(entries: DiaryEntry[]): Meal[] {
+		const extra = [...new Set(entries.map((e) => e.meal))].filter((k) => !MEALS.includes(k));
+		return [...MEALS, ...extra];
+	}
 
 	function handleDownloadCsv() {
 		if (!summary) return;
 		const rows: (string | number | null)[][] = [['Entries'], ['Meal', 'Food/Recipe', 'Quantity']];
 		for (const entry of summary.entries) {
 			rows.push([
-				entry.meal,
+				mealCategories.label(entry.meal),
 				entry.food_name ?? entry.recipe_name,
 				entry.food_id ? `${entry.quantity_g}g` : `${entry.quantity_servings} serving(s)`
 			]);
@@ -615,7 +630,7 @@
 		<select bind:value={copyMeal} aria-label="What to copy">
 			<option value="">this whole day</option>
 			{#each MEALS as m (m)}
-				<option value={m}>this day's {m}</option>
+				<option value={m}>this day's {mealCategories.phrase(m)}</option>
 			{/each}
 		</select>
 	</label>
@@ -627,9 +642,9 @@
 		<label>
 			as
 			<select bind:value={copyTargetMeal} aria-label="Meal to copy into">
-				<option value="">{copyMeal}</option>
+				<option value="">{mealCategories.label(copyMeal)}</option>
 				{#each MEALS.filter((x) => x !== copyMeal) as m (m)}
-					<option value={m}>{m}</option>
+					<option value={m}>{mealCategories.label(m)}</option>
 				{/each}
 			</select>
 		</label>
@@ -648,7 +663,7 @@
 	<span class="muted">Copy from the day before:</span>
 	{#each MEALS as m (m)}
 		<button type="button" onclick={() => handleCopyFromPreviousDay(m)} disabled={copyingFromPreviousMeal !== null}>
-			{copyingFromPreviousMeal === m ? 'Copying…' : m}
+			{copyingFromPreviousMeal === m ? 'Copying…' : mealCategories.label(m)}
 		</button>
 	{/each}
 </div>
@@ -682,17 +697,17 @@
 	<ImproveThis
 		title="Improve this day"
 		scope={{ kind: 'day', entryDate: date }}
-		targetDescription={`today's ${meal}`}
+		targetDescription={`today's ${mealCategories.phrase(meal)}`}
 		onApplyIngredient={(s) => applyIngredientSuggestion(meal, s)}
 		onApplyRecipe={(s) => applyRecipeSuggestion(meal, s)}
 	/>
 
-	{#each MEALS as m (m)}
+	{#each displayMeals(summary.entries) as m (m)}
 		{@const mealEntries = summary.entries.filter((e) => e.meal === m)}
 		{#if mealEntries.length > 0}
 			<section>
 				<h3>
-					{m}
+					{mealCategories.label(m)}
 					<button type="button" class="no-print save-template-btn" onclick={() => handleSaveAsTemplate(m)}>
 						Save as template
 					</button>
@@ -731,7 +746,7 @@
 										Meal
 										<select bind:value={editMeal}>
 											{#each MEALS as mm (mm)}
-												<option value={mm}>{mm}</option>
+												<option value={mm}>{mealCategories.label(mm)}</option>
 											{/each}
 										</select>
 									</label>
@@ -752,7 +767,7 @@
 				<ImproveThis
 					title="Improve this meal"
 					scope={{ kind: 'day', entryDate: date, meal: m }}
-					targetDescription={`this ${m}`}
+					targetDescription={`this ${mealCategories.phrase(m)}`}
 					substitutionEntryId={mealEntries.find((e) => e.recipe_id !== null)?.id ?? null}
 					onApplyIngredient={(s) => applyIngredientSuggestion(m, s)}
 					onApplyRecipe={(s) => applyRecipeSuggestion(m, s)}
@@ -840,7 +855,7 @@
 							onclick={() => handleQuickAdd(item)}
 							disabled={addingQuickAddKey === quickAddKey(item)}
 						>
-							{addingQuickAddKey === quickAddKey(item) ? 'Adding…' : `Add as ${meal}`}
+							{addingQuickAddKey === quickAddKey(item) ? 'Adding…' : `Add as ${mealCategories.phrase(meal)}`}
 						</button>
 					</li>
 				{/each}
@@ -903,7 +918,7 @@
 			Meal
 			<select bind:value={meal}>
 				{#each MEALS as m (m)}
-					<option value={m}>{m}</option>
+					<option value={m}>{mealCategories.label(m)}</option>
 				{/each}
 			</select>
 		</label>
@@ -926,7 +941,7 @@
 							onclick={() => handleApplyTemplate(t.id)}
 							disabled={applyingTemplateId === t.id}
 						>
-							{applyingTemplateId === t.id ? 'Logging…' : `Log as ${meal}`}
+							{applyingTemplateId === t.id ? 'Logging…' : `Log as ${mealCategories.phrase(meal)}`}
 						</button>
 						<button
 							type="button"
@@ -989,7 +1004,7 @@
 							onclick={() => handleAddGapFood(f.food_id)}
 							disabled={addingGapFoodId === f.food_id}
 						>
-							{addingGapFoodId === f.food_id ? 'Adding…' : `Add 100g as ${meal}`}
+							{addingGapFoodId === f.food_id ? 'Adding…' : `Add 100g as ${mealCategories.phrase(meal)}`}
 						</button>
 					</li>
 				{/each}
@@ -1006,7 +1021,7 @@
 
 			{#each summary.iron_bioavailability as meal (meal.meal)}
 				<div class="iron-meal">
-					<strong class="meal-label">{meal.meal}</strong>
+					<strong class="meal-label">{mealCategories.label(meal.meal)}</strong>
 					<span>
 						{meal.absorbed_total_mg.toFixed(2)}mg iron absorbed (of {(meal.heme_iron_mg + meal.non_heme_iron_mg).toFixed(2)}mg total)
 					</span>
@@ -1109,7 +1124,7 @@
 					<ul class="entries">
 						{#each summary.protein_distribution as d (d.meal)}
 							<li>
-								<span class="meal-label">{d.meal}</span>
+								<span class="meal-label">{mealCategories.label(d.meal)}</span>
 								<span class="muted">{d.protein_g.toFixed(0)}g protein, {d.leucine_g.toFixed(2)}g leucine</span>
 								<span
 									class:threshold-met={d.meets_leucine_threshold}
@@ -1218,9 +1233,6 @@
 		flex-direction: column;
 		gap: 0.1rem;
 		padding: 0.4rem 0;
-	}
-	.meal-label {
-		text-transform: capitalize;
 	}
 	.calcium-phosphorus {
 		margin-top: 0.75rem;
