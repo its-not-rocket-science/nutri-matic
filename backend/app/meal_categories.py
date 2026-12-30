@@ -92,10 +92,9 @@ def ordered_meal_keys(user: User, present: set[str] | None = None) -> list[str]:
 
 
 def lock_account(db: Session, user_id: int, *, exclusive: bool) -> User:
-    # The request has usually loaded this User already (signing in); the
-    # copy returned must hold meal_settings as read under the lock.
-    # SQLAlchemy refreshes loaded objects for FOR UPDATE queries anyway;
-    # populate_existing says so explicitly.
+    # populate_existing: the request has usually loaded this User already
+    # (signing in), and without it the session hands back that copy, with
+    # meal_settings as they were before waiting for the lock.
     user = (
         db.query(User)
         .filter(User.id == user_id)

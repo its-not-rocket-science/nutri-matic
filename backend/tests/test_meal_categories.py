@@ -308,11 +308,16 @@ def test_the_account_lock_reads_meal_settings_afresh(tmp_path):
 
     request = Session()
     try:
-        assert request.get(User, 1).meal_settings == {"custom": [{"id": 1}]}  # loaded at sign-in
+        # loaded at sign-in; kept referenced, as get_current_user's result is
+        # (the identity map is weak, so an unreferenced copy would be dropped)
+        signed_in = request.get(User, 1)
+        assert signed_in.meal_settings == {"custom": [{"id": 1}]}
         with Session() as other:  # a delete commits meanwhile
             other.get(User, 1).meal_settings = {"custom": []}
             other.commit()
-        assert lock_account(request, 1, exclusive=False).meal_settings == {"custom": []}
+        locked = lock_account(request, 1, exclusive=False)
+        assert locked is signed_in
+        assert locked.meal_settings == {"custom": []}
     finally:
         request.close()
         engine.dispose()
