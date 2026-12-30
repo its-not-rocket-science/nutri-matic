@@ -37,7 +37,7 @@ from ..food_chemistry import compute_meal_protein_distribution, estimate_sodium_
 from ..goal_nutrient_priorities import nutrient_priority_multipliers
 from ..goals import goal_keys_of
 from ..methodology import DRV_METHODOLOGY_VERSION, SCORING_METHODOLOGY_VERSION
-from ..meal_categories import ordered_meal_keys, require_meal
+from ..meal_categories import lock_meal_keys, ordered_meal_keys, require_meal
 from ..models import DiaryEntry, DiarySnapshot, Food, FoodNutrient, Profile, Recipe, RecipeIngredient, RecipeShare, User
 from ..recipe_access import is_recipe_visible
 from ..nutrients import NUTRIENTS, resolve_drv
@@ -183,6 +183,8 @@ def copy_day(
         raise HTTPException(status_code=422, detail="target_meal needs meal: say which meal to copy")
     if target_meal is not None:
         require_meal(db, profile.user_id, target_meal)
+    else:
+        lock_meal_keys(db, profile.user_id)  # the copies keep their source meal keys
     query = db.query(DiaryEntry).filter(DiaryEntry.profile_id == profile.id, DiaryEntry.entry_date == source_date)
     if meal is not None:
         query = query.filter(DiaryEntry.meal == meal)

@@ -8,7 +8,7 @@ from ..aggregation import aggregate_food_grams, expand_entries_to_weighted_foods
 from ..auth import get_current_user, get_owned_profile
 from ..database import get_db
 from ..goals import goal_keys_of
-from ..meal_categories import require_meal
+from ..meal_categories import lock_meal_keys, require_meal
 from ..models import DiaryEntry, Food, FoodPrice, MealPlanEntry, Profile, Recipe, User
 from ..optimizer import load_prices_by_food_id, suggest_meal_optimizations
 from ..recipe_access import is_recipe_visible
@@ -306,6 +306,7 @@ def mark_eaten(
     profile: Profile = Depends(get_owned_profile),
     db: Session = Depends(get_db),
 ):
+    lock_meal_keys(db, profile.user_id)  # before reading the entry: the diary copy keeps its meal key
     entry = db.get(MealPlanEntry, entry_id)
     if entry is None or entry.profile_id != profile.id:
         raise HTTPException(status_code=404, detail="Meal plan entry not found")

@@ -16,9 +16,11 @@ renamed or deleted, but every meal can be moved. A custom meal's
 for breakfast").
 
 Every write path checks a meal key with `require_meal`, which takes a
-shared lock on the account row. Deleting a custom meal takes an
-exclusive lock on the same row before moving its entries, so an entry
-cannot be written with a key whose meal is being deleted.
+shared lock on the account row. Paths that copy keys already stored on
+other rows (copy a day, plan templates, mark eaten) take the same shared
+lock with `lock_meal_keys` before reading those rows. Deleting a custom
+meal takes an exclusive lock on the same row before moving its entries,
+so an entry cannot be written with a key whose meal is being deleted.
 """
 
 from dataclasses import dataclass
@@ -90,10 +92,30 @@ def ordered_meal_keys(user: User, present: set[str] | None = None) -> list[str]:
 
 
 def lock_account(db: Session, user_id: int, *, exclusive: bool) -> User:
-    user = db.query(User).filter(User.id == user_id).with_for_update(read=not exclusive).one_or_none()
+    # The request has usually loaded this User already (signing in); the
+    # copy returned must hold meal_settings as read under the lock.
+    # SQLAlchemy refreshes loaded objects for FOR UPDATE queries anyway;
+    # populate_existing says so explicitly.
+    user = (
+        db.query(User)
+        .filter(User.id == user_id)
+        .with_for_update(read=not exclusive)
+        .populate_existing()
+        .one_or_none()
+    )
     if user is None:
         raise HTTPException(status_code=404, detail="Account not found")
     return user
+
+
+def lock_meal_keys(db: Session, user_id: int) -> None:
+    """For a write that copies meal keys from rows already stored (copying
+    a day, saving or applying a plan template, marking a planned entry
+    eaten): takes the shared account lock, so call it before reading those
+    rows. A custom meal being deleted then either finishes first, and the
+    rows read already carry the meal its entries moved to, or waits until
+    the copies are committed and moves them too."""
+    lock_account(db, user_id, exclusive=False)
 
 
 def require_meal(db: Session, user_id: int, key: str) -> str:

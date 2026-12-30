@@ -290,3 +290,95 @@ def test_custom_meals_are_in_the_data_export(client):
     export = client.get("/api/account/export", headers=h).json()
     settings = export["account"]["meal_settings"]
     assert settings["custom"] == [{"id": meal["id"], "name": "Pre-workout", "base_meal": "snack"}]
+
+
+def test_the_account_lock_reads_meal_settings_afresh(tmp_path):
+    """A request has usually loaded its User already (signing in). Taking
+    the lock must return the row as read under the lock, or a meal
+    deleted while the request waited would still look present."""
+    from app.meal_categories import lock_account
+    from app.models import User
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'lock.db'}")
+    Base.metadata.create_all(bind=engine)
+    Session = sessionmaker(bind=engine)
+    with Session() as setup:
+        setup.add(User(id=1, email="me@example.com", password_hash="x", meal_settings={"custom": [{"id": 1}]}))
+        setup.commit()
+
+    request = Session()
+    try:
+        assert request.get(User, 1).meal_settings == {"custom": [{"id": 1}]}  # loaded at sign-in
+        with Session() as other:  # a delete commits meanwhile
+            other.get(User, 1).meal_settings = {"custom": []}
+            other.commit()
+        assert lock_account(request, 1, exclusive=False).meal_settings == {"custom": []}
+    finally:
+        request.close()
+        engine.dispose()
+
+
+@pytest.fixture
+def lock_order(client, monkeypatch):
+    """Records, in order, each account lock taken for copied meal keys and
+    each read of a table whose rows carry meal keys."""
+    from sqlalchemy import event
+
+    import app.meal_categories as meal_categories_module
+
+    events: list[str] = []
+    real_lock = meal_categories_module.lock_account
+
+    def spy(db, user_id, *, exclusive):
+        events.append("lock")
+        return real_lock(db, user_id, exclusive=exclusive)
+
+    monkeypatch.setattr(meal_categories_module, "lock_account", spy)
+    engine = client.session_factory.kw["bind"]
+
+    def on_execute(conn, cursor, statement, params, context, executemany):
+        lowered = statement.lower()
+        if lowered.startswith("select"):
+            for table in ("meal_plan_template_entries", "meal_plan_entries", "diary_entries"):
+                if f"from {table}" in lowered:
+                    events.append(f"read {table}")
+                    break
+
+    event.listen(engine, "before_cursor_execute", on_execute)
+    yield events
+    event.remove(engine, "before_cursor_execute", on_execute)
+
+
+def _locked_before_reading(events, table):
+    reads = [i for i, e in enumerate(events) if e == f"read {table}"]
+    return bool(reads) and "lock" in events[: reads[0]]
+
+
+def test_copying_stored_meal_keys_locks_the_account_first(client, lock_order):
+    h = register(client)
+    meal = add_meal(client, h, "Pre-workout")
+    log(client, h, meal["key"])
+    plan = client.post(
+        "/api/meal-plan",
+        json={"plan_date": "2026-12-07", "meal": meal["key"], "food_id": 2, "quantity_g": 50},
+        headers=h,
+    ).json()
+
+    lock_order.clear()
+    assert client.post("/api/diary/copy-day?source_date=2026-12-01&target_date=2026-12-02", headers=h).status_code == 201
+    assert _locked_before_reading(lock_order, "diary_entries")
+
+    lock_order.clear()
+    template = client.post(
+        "/api/meal-plan-templates", json={"name": "Week", "start_date": "2026-12-07", "end_date": "2026-12-13"}, headers=h
+    ).json()
+    assert _locked_before_reading(lock_order, "meal_plan_entries")
+
+    lock_order.clear()
+    applied = client.post(f"/api/meal-plan-templates/{template['id']}/apply?start_date=2026-12-14", headers=h)
+    assert applied.status_code == 201
+    assert _locked_before_reading(lock_order, "meal_plan_template_entries")
+
+    lock_order.clear()
+    assert client.post(f"/api/meal-plan/{plan['id']}/mark-eaten", headers=h).status_code == 201
+    assert _locked_before_reading(lock_order, "meal_plan_entries")
