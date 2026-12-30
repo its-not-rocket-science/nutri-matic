@@ -131,20 +131,27 @@
 				api.listDietaryConstraints(profileId),
 				api.getMedicalAcknowledgement(profileId)
 			]);
+			// The user may have switched profiles while this was loading;
+			// a late response must not overwrite the newer profile's data.
+			if (selectedId !== profileId) return;
 			constraints = list;
 			medicalAcknowledgement = acknowledgement;
 		} catch (e) {
+			if (selectedId !== profileId) return;
 			constraintsError = e instanceof Error ? e.message : String(e);
 		}
 	}
 
 	async function withdrawMedicalAcknowledgement() {
-		if (selectedId === null) return;
+		// Withdraw the confirmation that is on screen, for the profile it
+		// belongs to, never whichever profile happens to be selected now.
+		const shown = medicalAcknowledgement;
+		if (shown === null) return;
 		withdrawingAcknowledgement = true;
 		constraintsError = null;
 		try {
-			await api.revokeMedicalAcknowledgement(selectedId);
-			await loadConstraints(selectedId);
+			await api.revokeMedicalAcknowledgement(shown.profile_id);
+			if (selectedId === shown.profile_id) await loadConstraints(shown.profile_id);
 		} catch (e) {
 			constraintsError = e instanceof Error ? e.message : String(e);
 		} finally {
@@ -162,6 +169,9 @@
 		error = null;
 		const profile = profiles.find((p) => p.id === id);
 		if (profile) loadFormFromProfile(profile);
+		// Hide the previous profile's confirmation straight away, so its
+		// withdraw button can't be pressed while this profile loads.
+		medicalAcknowledgement = null;
 		await loadConstraints(id);
 	}
 
