@@ -1,16 +1,48 @@
 from datetime import date, datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
 from .data_quality import implausibility_reason
+from .meal_categories import MAX_NAME_LENGTH, MEAL_KEY_PATTERN
 from .methodology import DRV_METHODOLOGY_VERSION
 from .nutrient_gap_analysis import MINIMUM_COVERAGE_FOR_STATUS
 from .nutrients import NutrientDef
 
 Sex = Literal["male", "female"]
 ActivityLevel = Literal["sedentary", "light", "moderate", "active", "very_active"]
-Meal = Literal["breakfast", "lunch", "dinner", "snack"]
+# A built-in meal, or one of the account's custom meals ("custom-<id>").
+# Whether a custom key exists on the account is checked by the router
+# (meal_categories.require_meal), since it depends on who is asking.
+Meal = Annotated[str, StringConstraints(pattern=MEAL_KEY_PATTERN)]
+BuiltinMeal = Literal["breakfast", "lunch", "dinner", "snack"]
+
+
+class MealCategoryOut(BaseModel):
+    key: str
+    name: str
+    # the built-in meal this one behaves like for suggestions
+    base_meal: BuiltinMeal
+    builtin: bool
+    id: int | None = None
+
+
+class MealCategoryCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=MAX_NAME_LENGTH * 2)
+    base_meal: BuiltinMeal
+
+
+class MealCategoryUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=MAX_NAME_LENGTH * 2)
+    base_meal: BuiltinMeal | None = None
+
+
+class MealOrderUpdate(BaseModel):
+    keys: list[Meal] = Field(min_length=1, max_length=32)
+
+
+class MealCategoryDeleteOut(BaseModel):
+    moved_entries: int
 
 
 class AminoAcidProfile(BaseModel):

@@ -254,6 +254,43 @@ describe('api medical acknowledgement (hardening prompt 5)', () => {
 	});
 });
 
+describe('meal categories', () => {
+	function lastCall() {
+		const mock = fetch as unknown as ReturnType<typeof vi.fn>;
+		return mock.mock.calls[mock.mock.calls.length - 1];
+	}
+
+	beforeEach(() => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => ({ ok: true, status: 200, json: async () => [] }))
+		);
+	});
+
+	it('creates a custom meal with its base meal', async () => {
+		await api.createMealCategory('Pre-workout', 'snack');
+		const [url, options] = lastCall();
+		expect(url).toContain('/api/meal-categories');
+		expect(options.method).toBe('POST');
+		expect(JSON.parse(options.body)).toEqual({ name: 'Pre-workout', base_meal: 'snack' });
+	});
+
+	it('saves a new order as the full list of keys', async () => {
+		await api.reorderMealCategories(['snack', 'custom-1', 'breakfast', 'lunch', 'dinner']);
+		const [url, options] = lastCall();
+		expect(url).toContain('/api/meal-categories/order');
+		expect(options.method).toBe('PUT');
+		expect(JSON.parse(options.body)).toEqual({ keys: ['snack', 'custom-1', 'breakfast', 'lunch', 'dinner'] });
+	});
+
+	it('deletes a custom meal, saying where its entries move', async () => {
+		await api.deleteMealCategory(3, 'custom-1');
+		const [url, options] = lastCall();
+		expect(url).toContain('/api/meal-categories/3?move_to=custom-1');
+		expect(options.method).toBe('DELETE');
+	});
+});
+
 describe('account export and deletion (privacy audit step 6)', () => {
 	beforeEach(() => {
 		vi.stubGlobal(

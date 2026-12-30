@@ -37,6 +37,7 @@ from ..food_chemistry import compute_meal_protein_distribution, estimate_sodium_
 from ..goal_nutrient_priorities import nutrient_priority_multipliers
 from ..goals import goal_keys_of
 from ..methodology import DRV_METHODOLOGY_VERSION, SCORING_METHODOLOGY_VERSION
+from ..meal_categories import ordered_meal_keys, require_meal
 from ..models import DiaryEntry, DiarySnapshot, Food, FoodNutrient, Profile, Recipe, RecipeIngredient, RecipeShare, User
 from ..recipe_access import is_recipe_visible
 from ..nutrients import NUTRIENTS, resolve_drv
@@ -49,7 +50,6 @@ from ..trends import GroupBy, bucket_bounds, bucket_day_totals
 
 router = APIRouter(prefix="/api/diary", tags=["diary"])
 
-MEALS = ("breakfast", "lunch", "dinner", "snack")
 
 # energy's target is a personalized BMR+activity calculation, not a
 # sex/life-stage table lookup — resolve_drv() correctly returns None for it
@@ -141,6 +141,7 @@ def create_entry(
         # "invalid create body reference" convention for food_id above.
         if recipe is None or not is_recipe_visible(recipe, current_user, db):
             raise HTTPException(status_code=422, detail=f"Unknown recipe id: {body.recipe_id}")
+    require_meal(db, profile.user_id, body.meal)
 
     entry = DiaryEntry(
         user_id=current_user.id,
@@ -180,6 +181,8 @@ def copy_day(
     target day (e.g. yesterday's dinner as today's lunch)."""
     if target_meal is not None and meal is None:
         raise HTTPException(status_code=422, detail="target_meal needs meal: say which meal to copy")
+    if target_meal is not None:
+        require_meal(db, profile.user_id, target_meal)
     query = db.query(DiaryEntry).filter(DiaryEntry.profile_id == profile.id, DiaryEntry.entry_date == source_date)
     if meal is not None:
         query = query.filter(DiaryEntry.meal == meal)
@@ -326,7 +329,8 @@ def _compute_day_summary(entry_date: date, profile: Profile, db: Session) -> sch
 
     iron_out: list[schemas.MealIronBioavailabilityOut] = []
     protein_distribution_out: list[schemas.MealProteinDistributionOut] = []
-    for meal in MEALS:
+    owner = db.get(User, profile.user_id)
+    for meal in ordered_meal_keys(owner, {e.meal for e in entries}):
         meal_entries = [e for e in entries if e.meal == meal]
         if not meal_entries:
             continue
@@ -694,7 +698,7 @@ def get_gap_suggestions(
 @router.get("/meal-optimize", response_model=schemas.MealOptimizationOut | None)
 def get_meal_optimization(
     entry_date: date,
-    meal: str,
+    meal: schemas.Meal,
     limit: int = 5,
     max_additional_cost: float | None = None,
     current_user: User = Depends(get_current_user),
@@ -1047,6 +1051,7 @@ def update_entry(
         raise HTTPException(status_code=409, detail="This entry changed since you loaded it. Reload and try again.")
 
     if body.meal is not None:
+        require_meal(db, profile.user_id, body.meal)
         entry.meal = body.meal
     if body.quantity_g is not None:
         entry.quantity_g = body.quantity_g

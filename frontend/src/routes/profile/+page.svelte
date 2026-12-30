@@ -6,10 +6,14 @@
 	import { auth } from '#lib/auth.svelte.ts';
 	import { browserDefaultCurrency, CURRENCY_OPTIONS } from '#lib/currency.ts';
 	import { GOAL_OPTIONS, type Goal } from '#lib/goals.ts';
+	import { mealCategories } from '#lib/mealCategories.svelte.ts';
 	import type {
 		Condition,
 		DietaryConstraint,
+		BuiltinMeal,
 		DietaryVocabulary,
+		Meal,
+		MealCategory,
 		MedicalAcknowledgement,
 		Profile,
 		ProfileUpdate
@@ -159,6 +163,100 @@
 		}
 	}
 
+	// --- meals (account-wide: shared by every profile) ---
+	const BASE_MEAL_OPTIONS: { value: BuiltinMeal; label: string }[] = [
+		{ value: 'breakfast', label: 'Breakfast' },
+		{ value: 'lunch', label: 'Lunch' },
+		{ value: 'dinner', label: 'Dinner' },
+		{ value: 'snack', label: 'Snack' }
+	];
+	let mealsError: string | null = $state(null);
+	let mealsBusy = $state(false);
+	let newMealName = $state('');
+	let newMealBase: BuiltinMeal = $state('snack');
+	let renamingMealId: number | null = $state(null);
+	let renameValue = $state('');
+	let deletingMeal: MealCategory | null = $state(null);
+	let deleteMoveTo: Meal | '' = $state('');
+
+	async function runMealAction(action: () => Promise<void>) {
+		mealsError = null;
+		mealsBusy = true;
+		try {
+			await action();
+		} catch (e) {
+			mealsError = e instanceof Error ? e.message : String(e);
+			// the list may have changed elsewhere; show what is stored now
+			await mealCategories.load().catch(() => {});
+		} finally {
+			mealsBusy = false;
+		}
+	}
+
+	function addMeal(e: SubmitEvent) {
+		e.preventDefault();
+		const name = newMealName.trim();
+		if (!name) return;
+		return runMealAction(async () => {
+			await api.createMealCategory(name, newMealBase);
+			newMealName = '';
+			await mealCategories.load();
+		});
+	}
+
+	function moveMeal(index: number, direction: -1 | 1) {
+		const keys = [...mealCategories.keys];
+		const other = index + direction;
+		if (other < 0 || other >= keys.length) return;
+		[keys[index], keys[other]] = [keys[other], keys[index]];
+		return runMealAction(async () => {
+			mealCategories.set(await api.reorderMealCategories(keys));
+		});
+	}
+
+	function startRename(category: MealCategory) {
+		renamingMealId = category.id;
+		renameValue = category.name;
+	}
+
+	function saveRename(e: SubmitEvent, category: MealCategory) {
+		e.preventDefault();
+		if (category.id === null) return;
+		const id = category.id;
+		return runMealAction(async () => {
+			await api.updateMealCategory(id, { name: renameValue });
+			renamingMealId = null;
+			await mealCategories.load();
+		});
+	}
+
+	function changeBaseMeal(category: MealCategory, baseMeal: BuiltinMeal) {
+		if (category.id === null) return;
+		const id = category.id;
+		return runMealAction(async () => {
+			await api.updateMealCategory(id, { base_meal: baseMeal });
+			await mealCategories.load();
+		});
+	}
+
+	function startDelete(category: MealCategory) {
+		deletingMeal = category;
+		deleteMoveTo = '';
+	}
+
+	function confirmDelete(e: SubmitEvent) {
+		e.preventDefault();
+		const category = deletingMeal;
+		if (!category || category.id === null || !deleteMoveTo) return;
+		const id = category.id;
+		const moveTo = deleteMoveTo;
+		return runMealAction(async () => {
+			await api.deleteMealCategory(id, moveTo);
+			deletingMeal = null;
+			await mealCategories.load();
+		});
+	}
+
 	function formatAcknowledgedOn(iso: string): string {
 		return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
 	}
@@ -184,7 +282,10 @@
 			const [account, profileList, vocab] = await Promise.all([
 				api.getAccount(),
 				api.listProfiles(),
-				api.getDietaryVocabulary()
+				api.getDietaryVocabulary(),
+				mealCategories.load().catch((e) => {
+					mealsError = e instanceof Error ? e.message : String(e);
+				})
 			]);
 			currency = account.currency;
 			profiles = profileList;
@@ -655,6 +756,99 @@
 		{/if}
 	</section>
 
+	<section class="card meals-section">
+		<h2>Meals</h2>
+		<p class="muted field-note">
+			The meals your diary and meal plan are split into, in this order, for everyone on this account.
+			Add your own, such as "Pre-workout", and say which built-in meal it is like, so suggestions fit.
+			Built-in meals can be moved but not renamed or deleted.
+		</p>
+		{#if mealsError}
+			<p class="error">{mealsError}</p>
+		{/if}
+		<ul class="meal-list">
+			{#each mealCategories.list as category, index (category.key)}
+				<li>
+					{#if renamingMealId !== null && renamingMealId === category.id}
+						<form class="inline-form" onsubmit={(e) => saveRename(e, category)}>
+							<input type="text" bind:value={renameValue} maxlength="40" aria-label="New name for {category.name}" />
+							<button type="submit" class="btn btn-secondary" disabled={mealsBusy || !renameValue.trim()}>Save</button>
+							<button type="button" class="btn" onclick={() => (renamingMealId = null)}>Cancel</button>
+						</form>
+					{:else}
+						<span class="meal-name">{category.name}</span>
+					{/if}
+					<span class="meal-actions">
+						{#if !category.builtin}
+							<label class="muted">
+								like
+								<select
+									value={category.base_meal}
+									disabled={mealsBusy}
+									aria-label="Which built-in meal {category.name} is like"
+									onchange={(e) => changeBaseMeal(category, e.currentTarget.value as BuiltinMeal)}
+								>
+									{#each BASE_MEAL_OPTIONS as option (option.value)}
+										<option value={option.value}>{option.label}</option>
+									{/each}
+								</select>
+							</label>
+							<button type="button" class="btn" disabled={mealsBusy} onclick={() => startRename(category)}>Rename</button>
+							<button type="button" class="btn btn-danger" disabled={mealsBusy} onclick={() => startDelete(category)}>
+								Delete
+							</button>
+						{/if}
+						<button
+							type="button"
+							class="btn"
+							disabled={mealsBusy || index === 0}
+							aria-label="Move {category.name} up"
+							onclick={() => moveMeal(index, -1)}>↑</button
+						>
+						<button
+							type="button"
+							class="btn"
+							disabled={mealsBusy || index === mealCategories.list.length - 1}
+							aria-label="Move {category.name} down"
+							onclick={() => moveMeal(index, 1)}>↓</button
+						>
+					</span>
+				</li>
+				{#if deletingMeal && deletingMeal.key === category.key}
+					<li class="meal-delete">
+						<form class="inline-form" onsubmit={confirmDelete}>
+							<label>
+								Move its diary, plan and template entries to
+								<select bind:value={deleteMoveTo} required>
+									<option value="" disabled>choose a meal</option>
+									{#each mealCategories.list.filter((c) => c.key !== category.key) as other (other.key)}
+										<option value={other.key}>{other.name}</option>
+									{/each}
+								</select>
+							</label>
+							<button type="submit" class="btn btn-danger" disabled={mealsBusy || !deleteMoveTo}>
+								Delete {category.name}
+							</button>
+							<button type="button" class="btn" onclick={() => (deletingMeal = null)}>Cancel</button>
+						</form>
+					</li>
+				{/if}
+			{/each}
+		</ul>
+		<form class="inline-form" onsubmit={addMeal}>
+			<input type="text" bind:value={newMealName} maxlength="40" placeholder="e.g. Pre-workout" aria-label="New meal name" />
+			<label class="muted">
+				like
+				<select bind:value={newMealBase} aria-label="Which built-in meal the new meal is like">
+					{#each BASE_MEAL_OPTIONS as option (option.value)}
+						<option value={option.value}>{option.label}</option>
+					{/each}
+				</select>
+			</label>
+			<button type="submit" class="btn btn-secondary" disabled={mealsBusy || !newMealName.trim()}>Add meal</button>
+		</form>
+	</section>
+
 	<section class="card profile-switcher">
 		<h2>Household</h2>
 		<p class="muted field-note">
@@ -1119,6 +1313,36 @@
 	}
 	.constraint-list li:last-child {
 		border-bottom: none;
+	}
+	.meals-section {
+		max-width: 40rem;
+		margin-bottom: var(--space-4);
+	}
+	.meal-list {
+		list-style: none;
+		padding: 0;
+		margin: var(--space-3) 0;
+	}
+	.meal-list li {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-2);
+		padding: var(--space-2) 0;
+		border-bottom: 1px solid var(--color-border);
+	}
+	.meal-list li:last-child {
+		border-bottom: none;
+	}
+	.meal-actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2);
+	}
+	.meal-delete {
+		background: var(--color-surface-muted, transparent);
 	}
 	.medical-acknowledgement {
 		margin: var(--space-3) 0;

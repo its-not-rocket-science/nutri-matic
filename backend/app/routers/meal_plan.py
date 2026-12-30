@@ -8,6 +8,7 @@ from ..aggregation import aggregate_food_grams, expand_entries_to_weighted_foods
 from ..auth import get_current_user, get_owned_profile
 from ..database import get_db
 from ..goals import goal_keys_of
+from ..meal_categories import require_meal
 from ..models import DiaryEntry, Food, FoodPrice, MealPlanEntry, Profile, Recipe, User
 from ..optimizer import load_prices_by_food_id, suggest_meal_optimizations
 from ..recipe_access import is_recipe_visible
@@ -55,6 +56,7 @@ def create_entry(
     db: Session = Depends(get_db),
 ):
     _validate_food_or_recipe(body.food_id, body.recipe_id, current_user, db)
+    require_meal(db, profile.user_id, body.meal)
 
     entry = MealPlanEntry(
         user_id=current_user.id,

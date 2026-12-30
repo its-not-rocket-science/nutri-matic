@@ -4,6 +4,7 @@ import { auth } from './auth.svelte';
 import type {
 	AbsorbedProtein,
 	AccountUpdate,
+	BuiltinMeal,
 	ClinicianClientSummary,
 	ClinicianInvitePreview,
 	ClinicianLink,
@@ -38,6 +39,7 @@ import type {
 	GapSuggestion,
 	IngredientSuggestions,
 	Meal,
+	MealCategory,
 	MealOptimization,
 	MedicalAcknowledgement,
 	MealPlanEntry,
@@ -296,6 +298,24 @@ export const api = {
 		request<MedicalAcknowledgement>(`/api/profiles/${profileId}/medical-acknowledgement`, { method: 'POST' }),
 	revokeMedicalAcknowledgement: (profileId: number) =>
 		request<void>(`/api/profiles/${profileId}/medical-acknowledgement`, { method: 'DELETE' }),
+
+	// Meal categories: the built-in meals plus the account's own, shared by
+	// all its profiles (backend app/meal_categories.py).
+	listMealCategories: () => request<MealCategory[]>('/api/meal-categories'),
+	createMealCategory: (name: string, baseMeal: BuiltinMeal) =>
+		request<MealCategory>('/api/meal-categories', {
+			method: 'POST',
+			body: JSON.stringify({ name, base_meal: baseMeal })
+		}),
+	updateMealCategory: (id: number, changes: { name?: string; base_meal?: BuiltinMeal }) =>
+		request<MealCategory>(`/api/meal-categories/${id}`, { method: 'PATCH', body: JSON.stringify(changes) }),
+	reorderMealCategories: (keys: Meal[]) =>
+		request<MealCategory[]>('/api/meal-categories/order', { method: 'PUT', body: JSON.stringify({ keys }) }),
+	deleteMealCategory: (id: number, moveTo: Meal) =>
+		request<{ moved_entries: number }>(
+			`/api/meal-categories/${id}?move_to=${encodeURIComponent(moveTo)}`,
+			{ method: 'DELETE' }
+		),
 
 	logWeight: (entry: WeightLogCreate) =>
 		request<WeightLog>(withProfile('/api/weight-logs'), { method: 'POST', body: JSON.stringify(entry) }),

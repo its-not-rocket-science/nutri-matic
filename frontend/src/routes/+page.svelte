@@ -6,6 +6,7 @@
 	import { auth } from '#lib/auth.svelte.ts';
 	import { formatCurrency } from '#lib/currency.ts';
 	import { GOAL_MESSAGES, type Goal } from '#lib/goals.ts';
+	import { mealCategories } from '#lib/mealCategories.svelte.ts';
 	import type {
 		DiarySummary,
 		Food,
@@ -118,6 +119,8 @@
 				api.getGapSuggestions(todayIso),
 				api.getMealOptimization(todayIso, guessCurrentMeal())
 			]);
+			// names for custom meals in "Upcoming meals"; built-ins show until it loads
+			mealCategories.load().catch(() => {});
 			todaySummary = summary;
 			upcomingEntries = entries;
 			weekShoppingList = shoppingList;
@@ -275,7 +278,7 @@
 						<ul class="widget-list">
 							{#each upcomingEntries as entry (entry.id)}
 								<li>
-									{entry.plan_date} &middot; {entry.meal}
+									{entry.plan_date} &middot; {mealCategories.label(entry.meal)}
 									<span class="muted">{entry.food_name ?? entry.recipe_name}</span>
 								</li>
 							{/each}

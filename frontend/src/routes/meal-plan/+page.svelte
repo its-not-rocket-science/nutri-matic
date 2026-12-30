@@ -11,6 +11,7 @@
 	import RecipeSearchInput from '#lib/components/RecipeSearchInput.svelte';
 	import { downloadCsv } from '#lib/csv.ts';
 	import { formatCurrency } from '#lib/currency.ts';
+	import { mealCategories } from '#lib/mealCategories.svelte.ts';
 	import type {
 		Food,
 		IngredientSuggestion,
@@ -37,7 +38,12 @@
 		return copy;
 	}
 
-	const MEALS: Meal[] = ['breakfast', 'lunch', 'dinner', 'snack'];
+	// The account's meals in its chosen order (built-ins until they load).
+	const MEALS: Meal[] = $derived(mealCategories.keys);
+	function displayMeals(dayEntries: MealPlanEntry[]): Meal[] {
+		const extra = [...new Set(dayEntries.map((e) => e.meal))].filter((k) => !MEALS.includes(k));
+		return [...MEALS, ...extra];
+	}
 	const WEEKDAY_LABELS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 	let weekStart = $state(startOfWeek(new Date()));
@@ -143,7 +149,7 @@
 			await goto('/login');
 			return;
 		}
-		await Promise.all([loadWeek(), loadTemplates()]);
+		await Promise.all([loadWeek(), loadTemplates(), mealCategories.load().catch(() => {})]);
 	});
 
 	function shiftWeek(weeks: number) {
@@ -419,7 +425,7 @@
 	<ImproveThis
 		title="Improve this plan"
 		scope={{ kind: 'range', startDate: weekDates[0], endDate: weekDates[6] }}
-		targetDescription={`${planDate}'s ${meal}`}
+		targetDescription={`${planDate}'s ${mealCategories.phrase(meal)}`}
 		onApplyIngredient={(s) => applyIngredientSuggestion(planDate, meal, s)}
 		onApplyRecipe={(s) => applyRecipeSuggestion(planDate, meal, s)}
 	/>
@@ -434,15 +440,15 @@
 				<ImproveThis
 					title="Improve this day"
 					scope={{ kind: 'day', entryDate: d, source: 'meal_plan' }}
-					targetDescription={`${WEEKDAY_LABELS[i]}'s ${meal}`}
+					targetDescription={`${WEEKDAY_LABELS[i]}'s ${mealCategories.phrase(meal)}`}
 					onApplyIngredient={(s) => applyIngredientSuggestion(d, meal, s)}
 					onApplyRecipe={(s) => applyRecipeSuggestion(d, meal, s)}
 				/>
-				{#each MEALS as m (m)}
+				{#each displayMeals(dayEntries) as m (m)}
 					{@const mealEntries = dayEntries.filter((e) => e.meal === m)}
 					{#if mealEntries.length > 0}
 						<div class="meal-group">
-							<span class="meal-label">{m}</span>
+							<span class="meal-label">{mealCategories.label(m)}</span>
 							<ul class="entries">
 								{#each mealEntries as entry (entry.id)}
 									<li>
@@ -467,7 +473,7 @@
 							<ImproveThis
 								title="Improve this meal"
 								scope={{ kind: 'day', entryDate: d, meal: m, source: 'meal_plan' }}
-								targetDescription={`${WEEKDAY_LABELS[i]}'s ${m}`}
+								targetDescription={`${WEEKDAY_LABELS[i]}'s ${mealCategories.phrase(m)}`}
 								substitutionEntryId={mealEntries.find((e) => e.recipe_id !== null)?.id ?? null}
 								substitutionSource="meal_plan"
 								onApplyIngredient={(s) => applyIngredientSuggestion(d, m, s)}
@@ -546,7 +552,7 @@
 			Meal
 			<select bind:value={meal}>
 				{#each MEALS as m (m)}
-					<option value={m}>{m}</option>
+					<option value={m}>{mealCategories.label(m)}</option>
 				{/each}
 			</select>
 		</label>
@@ -664,7 +670,7 @@
 			{:else}
 				<p class="muted">
 					Targeting: {planOptimization.target_nutrient_name} (lowest %DRV across the week) — "add"
-					suggestions go to the date/meal currently selected above ({planDate}, {meal}).
+					suggestions go to the date/meal currently selected above ({planDate}, {mealCategories.phrase(meal)}).
 				</p>
 				<ul class="entries">
 					{#each planOptimization.suggestions as s (planSuggestionKey(s))}
@@ -741,7 +747,6 @@
 		margin: 0.25rem 0 0.5rem;
 	}
 	.meal-label {
-		text-transform: capitalize;
 		font-weight: 600;
 		font-size: 0.85em;
 		color: var(--color-text-muted);
